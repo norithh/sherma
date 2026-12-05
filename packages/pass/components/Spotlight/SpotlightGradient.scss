@@ -1,0 +1,69 @@
+.pass-spotlight-gradient {
+	--spotlight-gradient-layers: var(--interaction-norm);
+
+	border: 1px solid transparent;
+	background: var(--spotlight-gradient-layers);
+
+	&--safari-ext {
+		// Safari extension workaround for a graphics context regression
+		// introduced in 18.4 with gradients & borders [FB17409034]
+		border: 0 !important;
+	}
+
+	&--image {
+		background: var(--spotlight-gradient-image, ''), var(--spotlight-gradient-layers);
+		background-size: contain;
+	}
+
+	&--text {
+		color: white;
+	}
+
+	&--button {
+		background-color: white;
+
+		--button-default-text-color: black;
+		--button-hover-text-color: black;
+		--button-hover-background-color: rgb(255 255 255 / 0.5);
+	}
+
+	&--close-icon {
+		color: white !important;
+
+		&-dark {
+			color: #22222f !important;
+		}
+	}
+
+	&--with-arrow {
+		--arrow-color: var(--interaction-norm);
+		--arrow-width: 6px;
+		--arrow-offset: 0px;
+
+		&::after,
+		&::before {
+			content: '';
+			position: absolute;
+			inset-block-start: calc(-5px - var(--arrow-offset) / 1.5);
+			inset-inline-end: calc(15px - var(--arrow-offset));
+			inline-size: 0;
+			block-size: 0;
+			border-inline-start: calc(var(--arrow-width) + var(--arrow-offset)) solid transparent;
+			border-inline-end: calc(var(--arrow-width) + var(--arrow-offset)) solid transparent;
+			border-block-end: calc(var(--arrow-width) + var(--arrow-offset)) solid var(--arrow-color);
+			@at-root .pass-light & {
+				--arrow-color: var(--interaction-norm);
+			}
+		}
+
+		&::before {
+			--arrow-offset: 2px;
+			--arrow-color: var(--interaction-norm);
+			@at-root .pass-light & {
+				--arrow-color: var(--interaction-norm);
+			}
+
+			z-index: -1;
+		}
+	}
+}

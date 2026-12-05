@@ -1,0 +1,17 @@
+.drag-element {
+	position: absolute;
+	background-color: var(--background-norm);
+	color: var(--text-norm);
+	font-weight: var(--font-weight-bold);
+	z-index: -1;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+}
+
+.item-dragging {
+	opacity: 0.5;
+}
+
+.navigation__dragover {
+	background: var(--interaction-default-hover);
+}

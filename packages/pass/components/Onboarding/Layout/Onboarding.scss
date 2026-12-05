@@ -1,0 +1,110 @@
+@use '~@proton/styles/scss/lib/config' as *;
+@use '~@proton/styles/scss/lib/include-media' as im;
+@use '~@proton/colors/themes/src/storefront/prominent-base';
+
+im.$breakpoints: $breakpoints-product;
+im.$media-expressions: $media-expressions;
+
+body {
+	overflow-y: auto;
+}
+
+#root {
+	block-size: 100%;
+}
+
+.proton-hidden {
+	display: none;
+}
+
+.pass-onboarding {
+	--pass-main-color: var(--interaction-norm);
+	--onboarding-card-bg: color-mix(in srgb, var(--pass-main-color) 15%, transparent);
+	--onboarding-card-border: color-mix(in srgb, var(--pass-main-color) 25%, transparent);
+	--onboarding-card-glass-bg: color-mix(in srgb, white 10%, transparent);
+	--onboarding-card-glass-border: color-mix(in srgb, white 15%, transparent);
+	--onboarding-norm-bg: color-mix(in srgb, var(--onboarding-opaque-bg) 80%, transparent);
+	--onboarding-dark-main: oklch(from var(--pass-main-color) calc(l - 1) c h);
+	--onboarding-dark-bg: color-mix(in srgb, var(--onboarding-dark-main) 80%, transparent);
+	--onboarding-opaque-bg: color-mix(in srgb, var(--pass-main-color) 22%, black);
+	--onboarding-opaque-active-bg: color-mix(in srgb, var(--pass-main-color) 32%, black);
+	--onboarding-opaque-border: color-mix(in srgb, var(--pass-main-color) 48%, black);
+	--onboarding-border-radius: 2rem;
+
+	background: var(--background-lowered);
+	scroll-behavior: smooth;
+
+	.signup-layout-gap {
+		gap: var(--space-4);
+
+		@include im.media('>medium') {
+			gap: 6rem;
+		}
+
+		@include im.media('>large') {
+			gap: 10rem;
+		}
+	}
+
+	.bg-invert {
+		background-color: var(--background-invert);
+	}
+
+	.border-gradient {
+		border: 3px solid var(--pass-main-color);
+	}
+
+	.divider-gradient {
+		opacity: 0.2;
+		background: #fff;
+	}
+
+	.banner-gradient-bg {
+		max-inline-size: 80%;
+		background: color-mix(in srgb, var(--pass-main-color) 30%, white);
+	}
+
+	.text-40 {
+		font-size: 40px;
+	}
+
+	.text-md {
+		font-size: 14px;
+	}
+
+	.bg-norm {
+		background: var(--onboarding-norm-bg);
+	}
+
+	.banner--danger {
+		background: #331005;
+		border-color: #662708;
+		border-radius: 1rem;
+
+		.banner-icon {
+			color: #feb14b;
+			margin-block: 0;
+			align-self: center;
+			padding: 0.5rem;
+
+			svg {
+				block-size: 2rem;
+				inline-size: 2rem;
+			}
+		}
+
+		p {
+			margin-block: 0.5rem;
+		}
+	}
+}
+
+.pass-signup-input,
+.pass-signup {
+	.input,
+	.input:hover {
+		--field-background-color: transparent !important;
+		--field-focus-background-color: transparent !important;
+		--field-hover-background-color: transparent !important;
+	}
+}
