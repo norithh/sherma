@@ -1,0 +1,13 @@
+.ui-teal {
+	.pass-spotlight--icon {
+		--onboarding-icon-fill: #0ee48c;
+		--onboarding-icon-contrast: white;
+	}
+}
+
+.ui-violet {
+	.pass-spotlight--icon {
+		--onboarding-icon-fill: var(--interaction-norm);
+		--onboarding-icon-contrast: white;
+	}
+}

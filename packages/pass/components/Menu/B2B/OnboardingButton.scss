@@ -1,0 +1,32 @@
+.pass-onboarding-button {
+	--gradient-start: 100% 800%;
+	--gradient-end: 20% 280%;
+	--onboarding-padding-color-1: var(--background-strong);
+	--onboarding-padding-color-2: var(--background-strong);
+	--onboarding-border-color-1: var(--interaction-norm);
+	--onboarding-border-color-2: var(--interaction-norm);
+
+	& &--gradient {
+		color: var(--text-norm);
+		border-radius: var(--border-radius-md);
+		padding: 1px;
+		border: 1px solid var(--onboarding-border-color-1);
+		background: var(--onboarding-padding-color-1);
+
+		&:hover {
+			--gradient-start: 100% 600%;
+			--gradient-end: 20% 350%;
+		}
+
+		> button {
+			border-radius: var(--border-radius-md);
+		}
+	}
+
+	& &--active {
+		--onboarding-padding-color-1: var(--interaction-norm-minor-1);
+		--onboarding-padding-color-2: var(--interaction-norm-minor-1);
+		--onboarding-border-color-1: var(--interaction-norm);
+		--onboarding-border-color-2: var(--interaction-norm);
+	}
+}

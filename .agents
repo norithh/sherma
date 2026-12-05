@@ -1,0 +1,97 @@
+# sherma build guide
+
+Repository root: /home/jet/dev/sherma
+
+## Requirements
+
+- Node 22 (or newer)
+- pnpm: `npm install -g pnpm`
+
+## Build
+
+1. Install dependencies from repo root:
+   pnpm install
+
+2. Build the browser extension:
+   cd applications/pass-extension
+   pnpm run build:extension
+
+   Firefox:
+   BUILD_TARGET=firefox pnpm run build:extension
+
+   Release-quality with sourcemaps stripped:
+   RELEASE=true pnpm run build:extension
+
+Output:
+- applications/pass-extension/dist/
+
+## Load in Chrome
+
+1. Open chrome://extensions.
+2. Enable Developer mode.
+3. Remove any previously loaded build, and official Proton Pass, since they share the same extension ID.
+4. Load unpacked: applications/pass-extension/dist/.
+
+## Expected limitations
+
+- The built manifest keeps the Proton production `key` (injected by the build for
+  chrome), so this build uses the same extension ID as official Proton Pass. This is
+  intentional: it is required for sign-in and extension messaging to work.
+- "Sign in with Proton" in the extension popup may show:
+  "Oops, something went wrong... check that the extension is properly installed and enabled."
+  This is expected backend/identity behavior, not a build failure.
+
+## Notes
+
+- NEVER remove, strip, or modify the `key` field in the built manifest
+  (dist/manifest.json). It must stay exactly as the build produces it, in the
+  zip/release too.
+- Do not add a different `key` or edit manifest-keys.json.
+- Do not run tools/build-all.sh or set_manifest_key.
+
+## Upstream sync (Proton Pass main)
+
+Upstream is github.com/ProtonMail/WebClients, branch main. Sherma has no shared git
+history with it (history was squashed), and only keeps part of the monorepo, so a plain
+`git merge` does not work. Use the patch method below.
+
+Last synced upstream commit: 95849e79cb (2026-11-27, Pass 1.44.1). Update this line
+after every sync. Before it: fork point was 40bfa0d465 (2026-10-30, Pass 1.43.x).
+
+### List what is new
+1. Blobless clone once: `git clone --filter=blob:none --no-checkout https://github.com/ProtonMail/WebClients /tmp/up/WebClients`
+   (later: `git -C /tmp/up/WebClients fetch origin main`).
+2. `git -C /tmp/up/WebClients log --reverse --format='%h %ad %s' --date=short <LAST>..origin/main -- applications/pass-extension packages/pass 'packages/pass-*'`
+   Pass-related commits only. Full upstream diff also touches shared packages.
+
+### Merge
+1. Keep paths = every top-level entry of this repo plus each dir under applications/ and
+   packages/: `(git ls-tree --name-only HEAD | rg -v '^(applications|packages)$'; git ls-tree --name-only HEAD applications/ packages/) > /tmp/paths.txt`
+2. Patch: `git -C /tmp/up/WebClients diff --binary <LAST> origin/main -- $(cat /tmp/paths.txt) > /tmp/up/upstream.patch`
+3. 3-way needs upstream blobs, so apply in an upstream worktree: check out <LAST> there,
+   replace its files with this repo's tracked files, commit, then
+   `git apply --3way --index /tmp/up/upstream.patch`. Add `--exclude=path` for files
+   Sherma deleted, apply fails atomically otherwise. Do not run in this repo directly.
+4. Resolve conflicts, copy the result back to a new branch here (`git diff --cached HEAD --binary | git apply --index`).
+5. Packages that are new upstream and referenced as `workspace:` by kept packages must be
+   added: `git archive origin/main packages/<name> | tar -x`. Repeat until none missing.
+6. `pnpm install --no-frozen-lockfile`. If pnpm complains about unused patches, delete those
+   lines from `patchedDependencies` in pnpm-workspace.yaml.
+7. Verify: `cd applications/pass-extension && pnpm exec tsc --noEmit && pnpm run build:extension`.
+   Fix unused imports and missing names left by merges. Then load dist/ in Chromium.
+8. Commit on a branch, push the branch, never force-push main. Tag the previous state first
+   (`git tag pre-upstream-merge-<date>`).
+
+### Conflict policy (keep Sherma behavior)
+- Manifests (name, description, version 0.1.0), .npmrc, pnpm-workspace.yaml workspace
+  list: ours. Take upstream for dependency, permission and key additions.
+- Packages Sherma does not edit (activation, mail-message, shared, components, telemetry-tracker):
+  upstream.
+- Pass UI Sherma restyled (MenuSidebar, MenuActions, UpgradeButton, UpsellButton,
+  FileAttachmentsUpsell, AccessTokens, Login.new/edit TOTP-as-note, ExtensionHead favicon):
+  ours, plus upstream's functional changes. No upsell or plan-gating UI.
+- PassPolicies, PassReports: upstream.
+- Known gaps vs upstream: org TOTP policy (LoginEditTOTP), plan-capability gating, themes.ts,
+  BYOE modal, activation telemetry files.
+- Never touch the manifest `key` (see Notes).
+- pnpm-lock.yaml: never hand-merge, regenerate.

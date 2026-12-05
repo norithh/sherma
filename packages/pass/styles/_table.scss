@@ -1,0 +1,7 @@
+.pass-table--row:not([aria-disabled='true']) {
+	cursor: pointer;
+
+	&:hover {
+		background: var(--interaction-norm-minor-1);
+	}
+}
