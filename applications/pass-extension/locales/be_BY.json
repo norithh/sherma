@@ -370,9 +370,6 @@
       "Enable ${ DARK_WEB_MONITORING_NAME }": [
         "Уключыць ${ DARK_WEB_MONITORING_NAME }"
       ],
-      "Enable offline mode": [
-        "Уключыць рэжым па-за сеткай"
-      ],
       "Enable this alias to receive emails sent to this alias": [
         "Уключыць гэты псеўданім і зноў пачаць атрымліваць лісты, якія адпраўляюцца на яго"
       ],
@@ -631,6 +628,9 @@
       "Remove all expired links (${ inactiveLinkCount })": [
         "Выдаліць ўсе пратэрмінаваныя спасылкі (${ inactiveLinkCount })"
       ],
+      "Remove expiration date": [
+        "Выдаліць тэрмін дзеяння"
+      ],
       "Remove link": [
         "Выдаліць спасылку"
       ],
@@ -685,6 +685,9 @@
       "Save": [
         "Захаваць"
       ],
+      "Save as new": [
+        "Захаваць як новы"
+      ],
       "Save passkey": [
         "Захаванне ключа доступу"
       ],
@@ -693,6 +696,9 @@
       ],
       "Saving passkey...": [
         "Захаванне ключа доступу..."
+      ],
+      "Scan QR code from the current page": [
+        "Сканіраваць QR-код з бягучай старонкі"
       ],
       "Section name": [
         "Назва раздзела"
@@ -715,8 +721,17 @@
       "Set access level": [
         "Задаць узровень доступу"
       ],
+      "Set expiration": [
+        "Задаць тэрмін дзеяння"
+      ],
+      "Set expiration time": [
+        "Задаць тэрмін дзеяння"
+      ],
       "Set extra password": [
         "Задаць дадатковы пароль"
+      ],
+      "Set up offline access": [
+        "Наладзіць пазасеткавы доступ"
       ],
       "Setup 2FA": [
         "Наладжванне 2ФА"
@@ -747,6 +762,9 @@
       ],
       "Show more": [
         "Паказаць больш"
+      ],
+      "Show passwords": [
+        "Паказаць пароль"
       ],
       "Sign back in": [
         "Увайсці яшчэ раз"
@@ -1075,6 +1093,9 @@
       "${ provider } file could not be parsed. ${ errorDetail }": [
         "Не ўдалося прааналізаваць файл ${ provider }. ${ errorDetail }"
       ],
+      "A biometric unlock check is already in progress.": [
+        "Праверка біяметрычнай разблакіроўкі ўжо адбываецца."
+      ],
       "A desktop unlock check is already in progress.": [
         "Адбываецца праверка, ці разблакіраваны працоўны стол."
       ],
@@ -1165,6 +1186,9 @@
       "Could not retrieve user invites for the \"${ vaultName }\" vault": [
         "Не ўдалося атрымаць запрашэнні карыстальніка для сховішча \"${ vaultName }\""
       ],
+      "Could not scan this page.": [
+        "Немагчыма сканіраваць гэту старонку."
+      ],
       "Could not validate addresses at the moment.": [
         "У дадзены момант не ўдаецца праверыць адрасы."
       ],
@@ -1221,9 +1245,6 @@
       ],
       "Expiration must be between 1 hour and 1 year": [
         "Тэрмін дзеянне павінен быць паміж 1 гадзінай і 1 годам"
-      ],
-      "Failed loading group members": [
-        "Збой загрузкі ўдзельнікаў групы"
       ],
       "Failed removing the invite.": [
         "Збой выдалення запрашэння."
@@ -1964,9 +1985,6 @@
       "${ grantsByShareId.size } selected": [
         "${ grantsByShareId.size } выбрана"
       ],
-      "${ importantBold } This doesn't prevent viewers from retrieving passwords through other means.": [
-        "${ importantBold } Гэта не перашкаджае праглядальнікам атрымліваць паролі іншымі спосабамі."
-      ],
       "${ imported } of ${ total } (${ percentage }%)": [
         "${ imported } з ${ total } (${ percentage }%)"
       ],
@@ -2075,6 +2093,9 @@
       "2FA code copied to clipboard": [
         "Коды 2ФА скапіяваны ў буфер абмену"
       ],
+      "2FA secret key added.": [
+        "Сакрэтны ключ 2ФА дададзены."
+      ],
       "7 days to try premium features for free. Only during your first week of ${ BRAND_NAME }.": [
         "Паспрабуйце прэміяльныя функцыі праграмы на працягу 7 дзён бясплатна. Толькі на працягу першага тыдня выкарыстання ${ BRAND_NAME }."
       ],
@@ -2086,6 +2107,9 @@
       ],
       "A passkey for \"${ username }\" will be saved and available on devices where ${ PASS_APP_NAME } is installed.": [
         "Ключ доступу для \"${ username }\" будзе захаваны і даступны на прыладах з усталяваным ${ PASS_APP_NAME }."
+      ],
+      "Access expires in ${ remaining }": [
+        "Доступ міне праз ${ remaining }"
       ],
       "Access successfully confirmed": [
         "Доступ паспяхова пацверджаны"
@@ -2119,6 +2143,9 @@
       ],
       "Access your passwords on the go with our mobile apps.": [
         "Атрымлівайце доступ да сваіх пароляў дзе б вы не знаходзіліся пры дапамозе нашых мабільных праграм."
+      ],
+      "Add ${ domain }?": [
+        "Дадаць ${ domain }?"
       ],
       "Add your custom email address to monitor:": [
         "Дадайце карыстальніцкі адрас электроннай пошты для назірання:"
@@ -2450,8 +2477,8 @@
       "Expires in": [
         "Тэрмін дзеяння міне"
       ],
-      "Expires in ${ remainingTime }": [
-        "Тэрмін дзеяння міне праз ${ remainingTime }"
+      "Expires in ${ remaining }": [
+        "Тэрмін дзеяння міне праз ${ remaining }"
       ],
       "Expires on ${ formattedDate }": [
         "Тэрмін дзеяння міне ${ formattedDate }"
@@ -2539,9 +2566,6 @@
       ],
       "Import the CSV file below.": [
         "Імпартуйце файл CSV ніжэй."
-      ],
-      "Important:": [
-        "Важна:"
       ],
       "Imported on ${ date }": [
         "Імпартавана ${ date }"
@@ -2656,6 +2680,9 @@
       ],
       "Medium Priority": [
         "Сярэдні прыярытэт"
+      ],
+      "Members' access expiration updated": [
+        "Тэрмін дзеяння доступу ўдзельнікаў абноўлены"
       ],
       "Monitoring settings successfully updated": [
         "Налады назірання паспяхова абноўлены"
@@ -2797,6 +2824,9 @@
       ],
       "Password lock successfully registered. Use it to unlock ${ PASS_APP_NAME }": [
         "Пароль блакіроўкі паспяхова зарэгістраваны. Вы можаце выкарыстоўваць яго, каб разблакіраваць ${ PASS_APP_NAME }"
+      ],
+      "Passwords hidden": [
+        "Пароль схаваны"
       ],
       "Passwords older than ${ MAX_PASSWORD_HISTORY_RETENTION_WEEKS } week are automatically deleted from history.": [
         "Паролі старэйшыя за ${ MAX_PASSWORD_HISTORY_RETENTION_WEEKS } тыдзень будуць аўтаматычна выдаляцца з гісторыі.",
@@ -2973,7 +3003,7 @@
         "Прачытаць элемент"
       ],
       "Reconnect": [
-        "Перападключыцца"
+        "Перападключэнне"
       ],
       "Reconnecting": [
         "Перападключэнне"
@@ -3088,6 +3118,9 @@
       ],
       "Simply use ${ emailBold } next time you need an alias: it'll be ${ automaticallyBold } created the first time it receives an email. To have more fine-grained control, you can also define ${ rulesHyperLink }.": [
         "У наступны раз, калі вам спатрэбіцца псеўданім, проста скарыстайцеся электроннай поштай ${ emailBold }: яна будзе створана ${ automaticallyBold } пасля таго, як вы першы раз атрымаеце ліст. Вы таксама можаце вызначыць ${ rulesHyperLink } для больш дэтальнага кантролю."
+      ],
+      "Some members have an access expiration": [
+        "Некаторыя ўдзельнікі маюць доступ з абмежаваным тэрмінам дзеяння"
       ],
       "Successfully exported all your items": [
         "Усе вашы элементы паспяхова экспартаваны"
@@ -3278,6 +3311,12 @@
       "Update login": [
         "Абнавіць запіс уваходу"
       ],
+      "Updated ${ updated } of ${ payload.targetCount } member": [
+        "Абноўлена ўдзельнікаў: ${ updated } з ${ payload.targetCount }",
+        "Абноўлена ўдзельнікаў: ${ updated } з ${ payload.targetCount }",
+        "Абноўлена ўдзельнікаў: ${ updated } з ${ payload.targetCount }",
+        "Абноўлена ўдзельнікаў: ${ updated } з ${ payload.targetCount }"
+      ],
       "Updated item": [
         "Абноўленыя элементы"
       ],
@@ -3338,12 +3377,6 @@
       "Viewer": [
         "Праглядальнік"
       ],
-      "Viewers can still autofill passwords, but won't see them in ${ PASS_APP_NAME }. This discourages casual viewing and reduces the risk of accidental disclosure.": [
-        "Праглядальнікі ўсё яшчэ могуць аўтазапаўняць паролі, але не змогуць бачыць іх у ${ PASS_APP_NAME }. Гэта перашкаджае выпадковаму прагляданню і змяншае рызыку выпадковага раскрыцця."
-      ],
-      "Viewers can still autofill. Editors and admins always see passwords.": [
-        "Праглядальнікі ўсё яшчэ могуць аўтазапаўняць паролі. Рэдактары і адміністратары заўсёды могуць бачыць іх."
-      ],
       "We are having trouble syncing data to your local storage. Please make sure you have sufficient disk space for ${ PASS_SHORT_APP_NAME } to work smoothly.": [
         "Узніклі праблемы сінхранізацыі даных з вашым лакальным сховішчам. Пераканайцеся, што ў вас дастаткова месца на дыску для бесперабойнай працы ${ PASS_SHORT_APP_NAME }."
       ],
@@ -3367,6 +3400,9 @@
       ],
       "When sending an email from this alias, the email will display ${ emailSender } as sender.": [
         "Пры адпраўцы ліста з гэтага псеўданіма ў якасці адпраўніка будзе адлюстравана электронная пошта ${ emailSender }."
+      ],
+      "When should members lose access?": [
+        "Калі ўдзельнікі павінны згубіць доступ?"
       ],
       "You are about to create:": [
         "Вы збіраецеся стварыць:"
@@ -3657,6 +3693,12 @@
       "A-Z": [
         "А-Я"
       ],
+      "Access expires": [
+        "Доступ заканчваецца"
+      ],
+      "Access settings": [
+        "Налады доступу"
+      ],
       "Access tokens": [
         "Токены доступу"
       ],
@@ -3879,6 +3921,9 @@
       "Custom": [
         "Карыстальніцкая"
       ],
+      "Custom date…": [
+        "Карыстальніцкая дата…"
+      ],
       "Custom expiration (minutes)": [
         "Карыстальніцкі тэрмін дзеяння (у хвілінах)"
       ],
@@ -3947,6 +3992,9 @@
       ],
       "Email or username": [
         "Электронная пошта або імя карыстальніка"
+      ],
+      "Email suggestions": [
+        "Прапановы электроннай пошты"
       ],
       "Empty trash": [
         "Ачысціць сметніцу"
@@ -4078,7 +4126,7 @@
         "Аўтазапаўненне ідэнтычнасці"
       ],
       "Import": [
-        "Імпартаванне"
+        "Імпарт"
       ],
       "Import passwords": [
         "Імпартаваць паролі"
@@ -4088,6 +4136,15 @@
       ],
       "Imported on : ": [
         "Імпартавана:"
+      ],
+      "In 1 day": [
+        "За 1 дзень"
+      ],
+      "In 1 month": [
+        "За 1 месяц"
+      ],
+      "In 1 week": [
+        "За 1 тыдзень"
       ],
       "In the past week": [
         "На мінулым тыдні"
@@ -4238,6 +4295,9 @@
       ],
       "Middle name": [
         "Імя па бацьку"
+      ],
+      "Mixed": [
+        "Змяшаныя"
       ],
       "Modified": [
         "Зменена"
@@ -4467,6 +4527,9 @@
       "Save passkeys": [
         "Захаваць ключы доступу"
       ],
+      "Scrollable content": [
+        "Змесціва з прагорткай"
+      ],
       "Second password": [
         "Другі пароль"
       ],
@@ -4487,6 +4550,9 @@
       ],
       "Seed Phrase": [
         "Seed-фраза"
+      ],
+      "Select a date": [
+        "Выбар даты"
       ],
       "Select a domain": [
         "Выбраць дамен"
@@ -4607,6 +4673,9 @@
       ],
       "Tier/Status": [
         "Узровень/статус"
+      ],
+      "Time": [
+        "Час"
       ],
       "Title": [
         "Назва"
@@ -5338,6 +5407,46 @@
         "Светлая"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } гадз",
+        "${ hours } гадз",
+        "${ hours } гадз",
+        "${ hours } г"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt },5 г",
+        "${ hoursInt },5 г",
+        "${ hoursInt },5 г",
+        "${ hoursInt },5 г"
+      ],
+      "${ minutes } min": [
+        "${ minutes } хв",
+        "${ minutes } хв",
+        "${ minutes } хв",
+        "${ minutes } хв"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } гадзіна",
+        "${ hours } гадзіны",
+        "${ hours } гадзін",
+        "${ hours } гадзін"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt },5 гадзіны",
+        "${ hoursInt },5 гадзіны",
+        "${ hoursInt },5 гадзіны",
+        "${ hoursInt },5 гадзіны"
+      ],
+      "${ minutes } minute": [
+        "${ minutes } хвіліна",
+        "${ minutes } хвіліны",
+        "${ minutes } хвілін",
+        "${ minutes } хвілін"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "Адрасы ${ BRAND_NAME }"
@@ -5350,6 +5459,9 @@
       ],
       "${ PASS_SHORT_APP_NAME } Monitor": [
         "${ PASS_SHORT_APP_NAME } Monitor"
+      ],
+      "Access expiration": [
+        "Тэрмін дзеяння доступу"
       ],
       "Access tokens are not included in your plan": [
         "Токены доступу не ўключаны ў ваш тарыфны план"
@@ -5537,9 +5649,6 @@
       "Email": [
         "Электронная пошта"
       ],
-      "Enable offline mode": [
-        "Уключэнне рэжыму па-за сеткай"
-      ],
       "Encrypted import": [
         "Зашыфраванае імпартаванне"
       ],
@@ -5611,9 +5720,6 @@
       ],
       "Hide my email": [
         "Схаваць маю электронную пошту"
-      ],
-      "Hide passwords from viewers?": [
-        "Хаваць паролі ад праглядальнікаў?"
       ],
       "Hide-my-email aliases": [
         "Псеўданімы Hide-my-email"
@@ -5888,8 +5994,8 @@
       "Select your password manager": [
         "Выберыце менеджар пароляў"
       ],
-      "Set access level": [
-        "Задаць узровень доступу"
+      "Set expiration time": [
+        "Задаць тэрмін дзеяння"
       ],
       "Set extra password": [
         "Заданне дадатковага пароля"
@@ -5899,6 +6005,9 @@
       ],
       "Set up 2FA for more security": [
         "Наладзьце 2ФА для большай бяспекі"
+      ],
+      "Set up offline access": [
+        "Наладзіць пазасеткавы доступ"
       ],
       "Settings": [
         "Налады"
@@ -6249,7 +6358,7 @@
         "Пустая нататка"
       ],
       "Expiration Date is not in the format MM/YY": [
-        "Дата завяршэння тэрміну не адпавядае фармату ММ/ГГ"
+        "Тэрмін дзеяння не адпавядае фармату ММ/ГГ"
       ],
       "Extra password cannot be empty": [
         "Дадатковы пароль не можа быць пустым"

@@ -17,6 +17,7 @@ import ErrorBoundary from '../../containers/app/ErrorBoundary';
 import StandardErrorPage from '../../containers/app/StandardErrorPage';
 import { useReferralDiscover } from '../../containers/referral/hooks/useReferralDiscover';
 import useDrawer from '../../hooks/drawer/useDrawer';
+import { useIsNgc } from '../../hooks/useIsNgc';
 import DrawerBugModal from './DrawerBugModal';
 import DrawerSecurityCenterView from './views/DrawerSecurityCenterView';
 import DrawerSettingsView from './views/DrawerSettingsView';
@@ -67,6 +68,7 @@ const DrawerApp = ({
     const isLumoInAppEnabled = isLumoInMailEnabled || isLumoInDriveEnabled;
     const getBreachesCount = useGetBreachesCounts();
     const canDisplayBreachNotifications = useFlag('BreachAlertsNotificationsCommon');
+    const isNGCWebDrawer = useFlag('NGCWebDrawer');
     const { canShowDrawerApp } = useReferralDiscover();
 
     const isDisplayedOnMobile =
@@ -95,6 +97,8 @@ const DrawerApp = ({
         }
     }, [getBreachesCount, canDisplayBreachNotifications]);
 
+    const isNgc = useIsNgc();
+
     return (
         <>
             {contactModals}
@@ -102,7 +106,8 @@ const DrawerApp = ({
             {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */}
             <aside
                 className={clsx([
-                    'drawer-app border-left border-weak bg-norm overflow-hidden no-print',
+                    'drawer-app bg-norm overflow-hidden no-print',
+                    isNgc ? 'canvas-border canvas-radius' : 'border-left border-weak',
                     !appInView && 'hidden',
                     !isDisplayedOnMobile && 'drawer-app--hide-on-mobile',
                 ])}
@@ -125,7 +130,7 @@ const DrawerApp = ({
                                     key={app}
                                     id={`drawer-app-iframe-${app}`}
                                     className={clsx(['drawer-app-view h-full w-full', appInView !== app && 'hidden'])}
-                                    src={src && getDrawerIframeSrc(app, src)}
+                                    src={src && getDrawerIframeSrc(app, src, APP_NAME, isNGCWebDrawer)}
                                     title={c('Info').t`Calendar side panel`}
                                     allow="clipboard-read; clipboard-write"
                                 />

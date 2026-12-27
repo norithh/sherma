@@ -6,7 +6,15 @@ import { ADDON_NAMES, PLANS } from '../constants';
 import { EntitlementName } from '../entitlements/entitlement-names';
 import type { PlanIDs } from '../interface';
 import type { Subscription } from './interface';
-import { appsByProductFlag, getProductFlagForApp, getSubscriptionForApp } from './subscription-for-app';
+import {
+    appsByProductFlag,
+    getProductFlagForApp,
+    getSettingsApp,
+    getSubscriptionForApp,
+    getSubscriptionWithAppProduct,
+    getSubscriptionsCoveringApp,
+    isMissingAppProduct,
+} from './subscription-for-app';
 
 const catalogWithProdProductFlags = buildEntitlementCatalog(
     {
@@ -94,6 +102,38 @@ describe('getSubscriptionForApp', () => {
     });
 });
 
+describe('getSubscriptionWithAppProduct', () => {
+    const pickSubscriptionWithProduct = (subscriptions: Subscription[], appName: APP_NAMES) =>
+        getSubscriptionWithAppProduct(subscriptions, catalogWithProdProductFlags, appName);
+
+    it('returns the subscription that covers the app when it is not the first one', () => {
+        const [vpn, mail] = subscriptionsFor(PLANS.VPN2024, PLANS.MAIL);
+
+        expect(pickSubscriptionWithProduct([vpn, mail], APPS.PROTONMAIL)).toBe(mail);
+    });
+
+    it('prefers the subscription whose plan covers more products', () => {
+        const [mail, bundle] = subscriptionsFor(PLANS.MAIL, PLANS.BUNDLE);
+
+        expect(pickSubscriptionWithProduct([mail, bundle], APPS.PROTONMAIL)).toBe(bundle);
+    });
+
+    it.each([
+        [APPS.PROTONDRIVE, [PLANS.MAIL, PLANS.VPN2024]],
+        [APPS.PROTONMAIL, [PLANS.VPN2024]],
+        [APPS.PROTONACCOUNT, [PLANS.VPN2024, PLANS.BUNDLE]],
+        [APPS.PROTONMAIL, []],
+    ] as const)('returns undefined in %s with %j, where no subscription covers the app', (appName, plans) => {
+        expect(pickSubscriptionWithProduct(subscriptionsFor(...plans), appName)).toBeUndefined();
+    });
+
+    it('returns undefined while the catalog is not loaded', () => {
+        const subscriptions = subscriptionsFor(PLANS.MAIL);
+
+        expect(getSubscriptionWithAppProduct(subscriptions, undefined, APPS.PROTONMAIL)).toBeUndefined();
+    });
+});
+
 describe('getProductFlagForApp', () => {
     it.each([
         [APPS.PROTONMAIL, EntitlementName.FlagsInbox],
@@ -117,4 +157,72 @@ describe('getProductFlagForApp', () => {
 
         expect(new Set(mappedApps).size).toBe(mappedApps.length);
     });
+});
+
+describe('isMissingAppProduct', () => {
+    it.each([
+        [APPS.PROTONMAIL, [], true, true],
+        [APPS.PROTONMAIL, [PLANS.LUMO], false, true],
+        [APPS.PROTONMAIL, [PLANS.MAIL], false, false],
+        [APPS.PROTONMAIL, [PLANS.VPN2024, PLANS.BUNDLE], false, false],
+        [APPS.PROTONVPN_SETTINGS, [PLANS.MAIL, PLANS.DRIVE], false, true],
+        [APPS.PROTONLUMO, [{ [PLANS.MAIL]: 1, [ADDON_NAMES.LUMO_MAIL]: 1 }], false, false],
+        [APPS.PROTONMAIL, [], false, false],
+        [APPS.PROTONACCOUNT, [PLANS.LUMO], false, false],
+        [APPS.PROTONACCOUNT, [], true, true],
+    ] as const)('in %s with %j and isFree %s gives %s', (app, plans, isFree, missing) => {
+        const subscriptions = subscriptionsFor(...plans);
+
+        expect(
+            isMissingAppProduct({ app, subscriptions, entitlementCatalog: catalogWithProdProductFlags, isFree })
+        ).toBe(missing);
+    });
+
+    it('falls back to isFree while the catalog is not loaded', () => {
+        const subscriptions = subscriptionsFor(PLANS.LUMO);
+
+        expect(
+            isMissingAppProduct({ app: APPS.PROTONMAIL, subscriptions, entitlementCatalog: undefined, isFree: false })
+        ).toBe(false);
+    });
+});
+
+describe('getSubscriptionsCoveringApp', () => {
+    const subscriptionsWithPlanIds = (...plans: PLANS[]) => plans.map((plan) => buildSubscription(plan, { ID: plan }));
+
+    const coveringIds = (subscriptions: Subscription[], appName: APP_NAMES) =>
+        getSubscriptionsCoveringApp(subscriptions, catalogWithProdProductFlags, appName).map(({ ID }) => ID);
+
+    it('keeps only the subscriptions granting the product flag of the app', () => {
+        const subscriptions = subscriptionsWithPlanIds(PLANS.MAIL, PLANS.LUMO, PLANS.DRIVE, PLANS.BUNDLE);
+
+        expect(coveringIds(subscriptions, APPS.PROTONMAIL)).toEqual([PLANS.MAIL, PLANS.BUNDLE]);
+        expect(coveringIds(subscriptions, APPS.PROTONCALENDAR)).toEqual([PLANS.MAIL, PLANS.BUNDLE]);
+        expect(coveringIds(subscriptions, APPS.PROTONDRIVE)).toEqual([PLANS.DRIVE, PLANS.BUNDLE]);
+    });
+
+    it('returns no subscription for an app without a product flag', () => {
+        expect(coveringIds(subscriptionsWithPlanIds(PLANS.MAIL, PLANS.BUNDLE), APPS.PROTONACCOUNT)).toEqual([]);
+    });
+});
+
+describe('getSettingsApp', () => {
+    it.each([
+        ['/mail/dashboard', APPS.PROTONMAIL],
+        ['/u/1/drive/storage', APPS.PROTONDRIVE],
+        ['/pass/dashboard', APPS.PROTONPASS],
+        ['/vpn/dashboard', APPS.PROTONVPN_SETTINGS],
+        ['/lumo/dashboard', APPS.PROTONLUMO],
+        ['/dashboard', APPS.PROTONACCOUNT],
+        ['/u/0/recovery', APPS.PROTONACCOUNT],
+    ] as const)('reads %s in the account app as %s', (pathname, expected) => {
+        expect(getSettingsApp(APPS.PROTONACCOUNT, pathname)).toBe(expected);
+    });
+
+    it.each([APPS.PROTONMAIL, APPS.PROTONLUMO, APPS.PROTONVPN_SETTINGS] as const)(
+        'keeps %s whatever the pathname',
+        (appName) => {
+            expect(getSettingsApp(appName, '/drive/dashboard')).toBe(appName);
+        }
+    );
 });

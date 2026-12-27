@@ -49,10 +49,31 @@ export enum EntitlementName {
     /** Loyalty Bonus Space for every year of loyalty */
     LoyaltyBonusSpace = 'loyalty-bonus-space',
     LumoApi = 'lumo-api',
+    LumoApiSuspended = 'lumo-api-suspended',
+    /** Access to Lumo Code */
+    LumoCode = 'lumo-code',
     LumoCredits = 'lumo-credits',
+    LumoLiteCachedTokens = 'Lumo-Lite-Cached-Tokens',
+    LumoLiteInputTokens = 'Lumo-Lite-Input-Tokens',
+    /** Messages per day on the Lite model */
+    LumoLiteModelDailyMessages = 'lumo-lite-model-daily-messages',
+    LumoLiteOutputTokens = 'Lumo-Lite-Output-Tokens',
+    LumoMaxCachedTokens = 'Lumo-Max-Cached-Tokens',
+    /** Maximum context size, in tokens */
+    LumoMaxContextTokens = 'lumo-max-context-tokens',
+    LumoMaxInputTokens = 'Lumo-Max-Input-Tokens',
+    /** Messages per day on the Max model */
+    LumoMaxModelDailyMessages = 'lumo-max-model-daily-messages',
+    LumoMaxOutputTokens = 'Lumo-Max-Output-Tokens',
+    /** Maximum number of projects */
     LumoMaxProjects = 'lumo-max-projects',
+    /** Maximum number of schedules */
     LumoMaxSchedules = 'lumo-max-schedules',
+    /** Maximum number of skills */
     LumoMaxSkills = 'lumo-max-skills',
+    LumoTranslateInputTokens = 'Lumo-Translate-Input-Tokens',
+    /** Images generated or edited per week */
+    LumoWeeklyImages = 'lumo-weekly-images',
     /** Indicates whether this plan supports managed members. */
     ManagedMembers = 'managed-members',
     /** The maximum amount of active meetings */
@@ -96,6 +117,8 @@ export enum EntitlementName {
     MaxSubWallets = 'max-sub-wallets',
     /** Max Subsidiaries */
     MaxSubsidiaries = 'max-subsidiaries',
+    /** Max members during a trial */
+    MaxTrialMembers = 'max-trial-members',
     MaxVaultFolderShares = 'max-vault-folder-shares',
     /** Max Vault Item Shares */
     MaxVaultItemShares = 'max-vault-item-shares',
@@ -148,6 +171,8 @@ export enum EntitlementName {
     PrivateMembers = 'private-members',
     /** Add-on that gives a separate product, such as Lumo, Scribe or Meet */
     ProductAddon = 'product-addon',
+    /** Whether the organization can claim a Proton subdomain (<name>.onproton.me) as a custom domain. */
+    ProtonSubdomain = 'proton-subdomain',
     /** Allows users to collaborate with anyone on documents. */
     PublicCollaboration = 'public-collaboration',
     /** Plans available for the referrer in the referral program. */

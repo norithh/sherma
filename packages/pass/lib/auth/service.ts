@@ -502,25 +502,17 @@ export const createAuthService = (config: AuthServiceConfig) => {
          * Used primarily to determine if auto-lock should be triggered when the
          * TTL threshold has been exceeded since the last extension. */
         checkAutoLock: async (): Promise<Maybe<Lock>> => {
-            const mode = authStore.getLockMode();
-            if (mode === LockMode.NONE) return;
-
-            /** Check if TTL has expired since last extension and trigger auto-lock */
-            const ttl = authStore.getLockTTL();
-            const lastExtendTime = authStore.getLockLastExtendTime();
-
-            if (ttl && lastExtendTime !== undefined) {
-                const now = getEpoch();
-                const diff = now - lastExtendTime;
-                if (diff > ttl) return authService.lock(mode, { soft: true, broadcast: true });
+            if (authStore.isLockExpired()) {
+                return authService.lock(authStore.getLockMode(), { soft: true, broadcast: true });
             }
         },
 
         /** Check lock status and extend if valid. First checks for auto-lock
          * conditions, then delegates to the adapter which handles both validation
          * and extension (required for session PIN locks that need both local
-         * and backend-side extension). */
-        checkLock: async (): Promise<Lock> => {
+         * and backend-side extension). The local deadline restarts from
+         * `lastActivity`: the time of the user's last input, now by default. */
+        checkLock: async (lastActivity: number = getEpoch()): Promise<Lock> => {
             const mode = authStore.getLockMode();
             const localID = authStore.getLocalID();
 
@@ -531,7 +523,7 @@ export const createAuthService = (config: AuthServiceConfig) => {
                 (async () => {
                     const lock = await getLockAdapter(mode).check();
                     const shouldSync = lock.mode !== LockMode.NONE && !lock.locked;
-                    if (shouldSync) await authService.syncLock({ lockLastExtendTime: getEpoch() });
+                    if (shouldSync) await authService.syncLock({ lockLastExtendTime: lastActivity });
                     await config.onLockUpdate?.(lock, localID, false);
                     return lock;
                 })()

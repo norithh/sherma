@@ -2,7 +2,7 @@ import { c } from 'ttag';
 
 import { canGetInboxDesktopInfo, getInboxDesktopInfo, hasInboxDesktopFeature } from '@proton/desktop/ipcHelpers';
 import { isElectronApp } from '@proton/shared/lib/helpers/desktop';
-import { binaryStringToUint8Array, uint8ArrayToBinaryString } from '@proton/shared/lib/helpers/encoding';
+import { binaryStringToUint8Array } from '@proton/shared/lib/helpers/encoding';
 
 import {
     ColorScheme,
@@ -13,6 +13,13 @@ import {
     ThemeModeSetting,
     ThemeTypes,
 } from './constants';
+import {
+    PROTON_DEFAULT_THEME,
+    type ThemeSetting,
+    getBrowserDefaultThemeSetting,
+    getDarkThemes,
+    getParsedBrowserThemeSetting,
+} from './themeSetting';
 
 // @ts-ignore
 import carbonTheme from '@proton/colors/themes/dist/carbon.theme.css';
@@ -53,7 +60,8 @@ const DESKTOP_THEME_TYPES = {
     Snow: ThemeTypes.Snow,
 } as const;
 
-export const PROTON_DEFAULT_THEME = ThemeTypes.Duotone;
+export { PROTON_DEFAULT_THEME, getDarkThemes };
+export { getThemeType, type ThemeSetting } from './themeSetting';
 
 type ThemeDefinition = {
     /**
@@ -77,6 +85,15 @@ type ThemeDefinition = {
         standard: string;
         primary: string;
         weak: string;
+        /** Colors of the thumbnail in the NGC uplift, the classic thumbnail is used when missing */
+        ngc?: {
+            canvas: string;
+            prominent: string;
+            standard: string;
+            primary: string;
+            weak: string;
+            border: string;
+        };
     };
     /**
      * The theme's stylesheet
@@ -94,6 +111,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#ffffff',
             primary: '#936DFF',
             weak: '#9186BE',
+            ngc: {
+                canvas: '#F1F3FD',
+                prominent: '#3F3183',
+                standard: '#FFFFFF',
+                primary: '#6441E6',
+                weak: '#FFFFFF',
+                border: '#E8EAFC',
+            },
         },
         theme: duotoneTheme.toString(),
     },
@@ -106,6 +131,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#453C56',
             primary: '#936DFF',
             weak: '#7A6E80',
+            ngc: {
+                canvas: '#151515',
+                prominent: '#372E45',
+                standard: '#453C56',
+                primary: '#936DFF',
+                weak: '#FFFFFF',
+                border: '#343140',
+            },
         },
         theme: carbonTheme.toString(),
     },
@@ -118,6 +151,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#2B293D',
             primary: '#D3597B',
             weak: '#706878',
+            ngc: {
+                canvas: '#151515',
+                prominent: '#16141C',
+                standard: '#2B293D',
+                primary: '#D3597B',
+                weak: '#FFFFFF',
+                border: '#25283A',
+            },
         },
         theme: monokaiTheme.toString(),
     },
@@ -130,6 +171,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#FAF8F6',
             primary: '#6D4AFF',
             weak: '#C7C4C1',
+            ngc: {
+                canvas: '#F1F3FD',
+                prominent: '#FFFFFF',
+                standard: '#FAF8F6',
+                primary: '#6D4AFF',
+                weak: '#0C0C14',
+                border: '#EAE7E4',
+            },
         },
         theme: snowTheme.toString(),
     },
@@ -142,6 +191,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#FAF8F6',
             primary: '#4E33BF',
             weak: '#333333',
+            ngc: {
+                canvas: '#F1F3FD',
+                prominent: '#FFFFFF',
+                standard: '#FAF8F6',
+                primary: '#4E33BF',
+                weak: '#0C0C14',
+                border: '#D1CFCD',
+            },
         },
         theme: contrastLightTheme.toString(),
     },
@@ -154,6 +211,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#000000',
             primary: '#8C94FD',
             weak: '#555555',
+            ngc: {
+                canvas: '#151515',
+                prominent: '#131313',
+                standard: '#000000',
+                primary: '#8C94FD',
+                weak: '#FFFFFF',
+                border: '#343140',
+            },
         },
         theme: contrastDarkTheme.toString(),
     },
@@ -166,6 +231,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#F5F5F5',
             primary: '#9498CB',
             weak: '#BABAC1',
+            ngc: {
+                canvas: '#F1F3FD',
+                prominent: '#535364',
+                standard: '#F5F5F5',
+                primary: '#9498CB',
+                weak: '#FFFFFF',
+                border: '#D9DFE8',
+            },
         },
         theme: legacyTheme.toString(),
     },
@@ -178,6 +251,14 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
             standard: '#F5F4F2',
             primary: '#6A7FE0',
             weak: '#585E78',
+            ngc: {
+                canvas: '#F1F3FD',
+                prominent: '#282F54',
+                standard: '#F5F4F2',
+                primary: '#6A7FE0',
+                weak: '#FFFFFF',
+                border: '#E7E9EC',
+            },
         },
         theme: classicTheme.toString(),
     },
@@ -278,15 +359,6 @@ export const PROTON_THEMES_MAP: Record<ThemeTypes, ThemeDefinition> = {
         theme: lumoDarkTheme.toString(),
     },
 } as const;
-
-export const getDarkThemes = () => [
-    ThemeTypes.Carbon,
-    ThemeTypes.Monokai,
-    ThemeTypes.ContrastDark,
-    ThemeTypes.PassDark,
-    ThemeTypes.WalletDark,
-    ThemeTypes.LumoDark,
-];
 
 export const getProminentHeaderThemes = () => [ThemeTypes.Classic, ThemeTypes.Legacy];
 
@@ -398,15 +470,6 @@ export const getThemeFontFaceEntries = () => {
     );
 };
 
-export interface ThemeSetting {
-    Mode: ThemeModeSetting;
-    LightTheme: ThemeTypes;
-    DarkTheme: ThemeTypes;
-    FontSize: ThemeFontSizeSetting;
-    FontFace: ThemeFontFaceSetting;
-    Features: ThemeFeatureSetting;
-}
-
 export interface ThemeInformation {
     theme: ThemeTypes;
     dark: boolean;
@@ -432,15 +495,6 @@ export const electronAppTheme: ThemeSetting = {
 };
 
 export const getDefaultThemeSetting = (themeType?: ThemeTypes): ThemeSetting => {
-    const theme = {
-        Mode: ThemeModeSetting.Light,
-        LightTheme: themeType || PROTON_DEFAULT_THEME,
-        DarkTheme: ThemeTypes.Carbon,
-        FontSize: ThemeFontSizeSetting.DEFAULT,
-        FontFace: ThemeFontFaceSetting.DEFAULT,
-        Features: ThemeFeatureSetting.DEFAULT,
-    };
-
     // Electron follow system settings and only Snow and Carbon theme
     if (isElectronApp) {
         if (hasInboxDesktopFeature('ThemeSelection') && canGetInboxDesktopInfo) {
@@ -450,53 +504,7 @@ export const getDefaultThemeSetting = (themeType?: ThemeTypes): ThemeSetting => 
         }
     }
 
-    return theme;
-};
-
-const getValidatedThemeType = (themeType: number): ThemeTypes | undefined => {
-    if (themeType >= ThemeTypes.Duotone && themeType <= ThemeTypes.LumoDark) {
-        return themeType;
-    }
-};
-
-const getParsedThemeType = (maybeThemeType: any): ThemeTypes | undefined => {
-    return getValidatedThemeType(Number(maybeThemeType));
-};
-
-const getValidatedThemeMode = (maybeThemeMode: number | undefined): ThemeModeSetting | undefined => {
-    if (
-        maybeThemeMode !== undefined &&
-        maybeThemeMode >= ThemeModeSetting.Auto &&
-        maybeThemeMode <= ThemeModeSetting.Light
-    ) {
-        return maybeThemeMode;
-    }
-};
-
-const getValidatedFontSize = (maybeFontSize: number | undefined) => {
-    if (
-        maybeFontSize !== undefined &&
-        maybeFontSize >= ThemeFontSizeSetting.DEFAULT &&
-        maybeFontSize <= ThemeFontSizeSetting.X_LARGE
-    ) {
-        return maybeFontSize;
-    }
-};
-
-const getValidatedFontFace = (maybeFontFace: number | undefined) => {
-    if (
-        maybeFontFace !== undefined &&
-        maybeFontFace >= ThemeFontFaceSetting.DEFAULT &&
-        maybeFontFace <= ThemeFontFaceSetting.ATKINSON
-    ) {
-        return maybeFontFace;
-    }
-};
-
-const getValidatedFeatures = (maybeFeatures: number | undefined) => {
-    if (maybeFeatures !== undefined && maybeFeatures >= 0 && maybeFeatures <= 32) {
-        return maybeFeatures;
-    }
+    return getBrowserDefaultThemeSetting(themeType);
 };
 
 export const getParsedThemeSetting = (storedThemeSetting: string | undefined): ThemeSetting => {
@@ -504,32 +512,7 @@ export const getParsedThemeSetting = (storedThemeSetting: string | undefined): T
     if (isElectronApp) {
         return getDefaultThemeSetting();
     }
-
-    // The theme cookie used to contain just the theme number type.
-    if (storedThemeSetting && storedThemeSetting?.length === 1) {
-        const maybeParsedThemeType = getParsedThemeType(storedThemeSetting);
-        if (maybeParsedThemeType !== undefined) {
-            return getDefaultThemeSetting(maybeParsedThemeType);
-        }
-    }
-    const defaultThemeSetting = getDefaultThemeSetting(PROTON_DEFAULT_THEME);
-    // Now it contains JSON
-    if (storedThemeSetting && storedThemeSetting?.length >= 10) {
-        try {
-            const parsedTheme: any = JSON.parse(
-                uint8ArrayToBinaryString(Uint8Array.fromBase64(storedThemeSetting, { alphabet: 'base64url' }))
-            );
-            return {
-                Mode: getValidatedThemeMode(parsedTheme.Mode) ?? defaultThemeSetting.Mode,
-                LightTheme: getValidatedThemeType(parsedTheme.LightTheme) ?? defaultThemeSetting.LightTheme,
-                DarkTheme: getValidatedThemeType(parsedTheme.DarkTheme) ?? defaultThemeSetting.DarkTheme,
-                FontFace: getValidatedFontSize(parsedTheme.FontFace) ?? defaultThemeSetting.FontFace,
-                FontSize: getValidatedFontFace(parsedTheme.FontSize) ?? defaultThemeSetting.FontSize,
-                Features: getValidatedFeatures(parsedTheme.Features) ?? defaultThemeSetting.Features,
-            };
-        } catch (e: any) {}
-    }
-    return defaultThemeSetting;
+    return getParsedBrowserThemeSetting(storedThemeSetting);
 };
 
 const getDiff = (a: ThemeSetting, b: ThemeSetting): Partial<ThemeSetting> => {
@@ -553,25 +536,6 @@ export const serializeThemeSetting = (themeSetting: ThemeSetting) => {
         return `${diff.LightTheme}`;
     }
     return binaryStringToUint8Array(JSON.stringify(diff)).toBase64({ alphabet: 'base64url', omitPadding: true });
-};
-
-export const getThemeType = (theme: ThemeSetting, colorScheme: ColorScheme): ThemeTypes => {
-    let value: ThemeTypes;
-
-    switch (theme.Mode) {
-        case ThemeModeSetting.Auto:
-            value = colorScheme === ColorScheme.Dark ? theme.DarkTheme : theme.LightTheme;
-            break;
-        case ThemeModeSetting.Dark:
-            value = theme.DarkTheme;
-            break;
-        default:
-        case ThemeModeSetting.Light:
-            value = theme.LightTheme;
-            break;
-    }
-
-    return getValidatedThemeType(value) ?? PROTON_DEFAULT_THEME;
 };
 
 export const PROTON_DEFAULT_THEME_SETTINGS: ThemeSetting = {

@@ -10,7 +10,7 @@ import {
 } from '@sentry/browser';
 import type { BrowserTransportOptions } from '@sentry/browser/types/transports/types';
 import type { Breadcrumb } from '@sentry/types/types/breadcrumb';
-import type { ErrorEvent, EventHint } from '@sentry/types/types/event';
+import type { ErrorEvent, Event as SentryEvent, EventHint } from '@sentry/types/types/event';
 
 import { Availability, AvailabilityTypes } from '@proton/utils/availability';
 
@@ -76,6 +76,79 @@ const QUERY_PARAM_REGEX = /([?&])([\w%][^=&#\s]*)=([^&#\r\n]*)/g;
 const EMAIL_ADDRESS_REGEX = /(^|[\s/?#&=@"'<>,;])[^\s/?#&=@"'<>,;]{1,64}(?:@|%40)[^\s/?#&@"'<>,;]{1,253}\.[a-z]{2,}/gi;
 const RESET_TOKEN_PATH_REGEX = /(core\/v4\/reset\/)[^/?#]+\/[^/?#]+/gi;
 const VERIFICATION_TOKEN_PATH_REGEX = /(core\/v4\/verification\/[^/?#]+\/)[^?#]+/gi;
+const UI_SELECTOR_ATTRIBUTES = ['aria-label', 'type', 'name', 'title', 'alt'];
+const UI_UNMASKED_ATTRIBUTES = new Set(['type']);
+const UI_MASKED_ATTRIBUTES = UI_SELECTOR_ATTRIBUTES.filter((key) => !UI_UNMASKED_ATTRIBUTES.has(key));
+/**
+ * Backup for `ui.*` breadcrumbs that do not go through `buildUiBreadcrumbMessage`. Sentry writes
+ * `[aria-label="…"]` in the DOM selector without escaping the value, so this regex can only guess where a
+ * value ends: at the next recorded attribute, at the ` > ` between elements, or at the end of the message.
+ * A value that holds one of those leaks its remainder, which is why `buildUiBreadcrumbMessage` rebuilds the
+ * message from the element instead. The `|[\s\S]*$` branch, for a value that never ends, is defensive only.
+ * `type` is left out as its values are fixed.
+ */
+const UI_SELECTOR_ATTRIBUTE_REGEX = new RegExp(
+    `\\[(${UI_MASKED_ATTRIBUTES.join('|')})="(?:[\\s\\S]*?"\\](?=\\[(?:${UI_SELECTOR_ATTRIBUTES.join('|')})="|\\s>\\s|$)|[\\s\\S]*$)`,
+    'g'
+);
+const UI_SELECTOR_MAX_LENGTH = 80;
+const UI_SELECTOR_MAX_HEIGHT = 5;
+
+const getUiElementSelector = (elem: Element): string => {
+    if (!elem?.tagName) {
+        return '';
+    }
+    const dataset = (elem as HTMLElement).dataset;
+    if (dataset?.sentryComponent) {
+        return dataset.sentryComponent;
+    }
+    const out = [elem.tagName.toLowerCase()];
+    if (elem.id) {
+        out.push(`#${elem.id}`);
+    }
+    if (elem.className && typeof elem.className === 'string') {
+        elem.className.split(/\s+/).forEach((className) => out.push(`.${className}`));
+    }
+    UI_SELECTOR_ATTRIBUTES.forEach((key) => {
+        const value = elem.getAttribute(key);
+        if (value) {
+            out.push(UI_UNMASKED_ATTRIBUTES.has(key) ? `[${key}="${value}"]` : `[${key}="[Filtered]"]`);
+        }
+    });
+    return out.join('');
+};
+
+/**
+ * Rebuilds the message of a `ui.*` breadcrumb the way `htmlTreeAsString` of `@sentry/utils` does (tag, id,
+ * classes, then `aria-label`, `type`, `name`, `title` and `alt`; up to 5 elements joined by ` > `, stopping at
+ * `html` or past 80 characters), but writes the attributes that may hold user data, such as a file name in a
+ * Drive row's `aria-label`, as `[attr="[Filtered]"]`. Nothing is parsed out of a string.
+ * Returns `undefined` when the breadcrumb does not come from a DOM element or the element cannot be read.
+ */
+const buildUiBreadcrumbMessage = (domEvent: unknown): string | undefined => {
+    try {
+        const candidate = domEvent as { target?: unknown } | null | undefined;
+        let current = (candidate?.target ? candidate.target : candidate) as Element | null | undefined;
+        if (!current?.tagName || typeof current.getAttribute !== 'function') {
+            return undefined;
+        }
+        const out: string[] = [];
+        let length = 0;
+        for (let height = 1; current && height <= UI_SELECTOR_MAX_HEIGHT; height++) {
+            const next = getUiElementSelector(current);
+            if (next === 'html' || (height > 1 && length + out.length * 3 + next.length >= UI_SELECTOR_MAX_LENGTH)) {
+                break;
+            }
+            out.push(next);
+            length += next.length;
+            current = current.parentNode as Element | null;
+        }
+        return out.reverse().join(' > ');
+    } catch {
+        return undefined;
+    }
+};
+
 /**
  * Anything from the first hash on. A minified Lexical or React error (`Minified Lexical error #131; visit …`) keeps
  * its `#<code>`: that hash starts no fragment, and the code is what identifies the error. What follows the code is
@@ -221,6 +294,87 @@ const redactSensitiveContainer = (
     }
 };
 
+/**
+ * Redacts what may be sensitive anywhere in an event, in place (see `redactSensitiveString`): its request, message,
+ * contexts, tags, breadcrumbs, exception values and extra.
+ */
+const redactSentryEvent = <T extends SentryEvent>(event: T, redactionOptions: RedactionOptions): T => {
+    if (event.request?.url) {
+        event.request.url = redactSensitiveString(event.request.url, redactionOptions);
+    }
+
+    if (event.request?.headers) {
+        redactSensitiveContainer(event.request.headers, redactionOptions);
+    }
+
+    if (event.message) {
+        event.message = redactSensitiveString(event.message, redactionOptions);
+    }
+
+    if (event.contexts) {
+        redactSensitiveContainer(event.contexts, redactionOptions);
+    }
+
+    if (event.tags) {
+        redactSensitiveContainer(event.tags, redactionOptions);
+    }
+    if (event.breadcrumbs) {
+        event.breadcrumbs = event.breadcrumbs.map((breadcrumb) => {
+            if (breadcrumb.category === 'fetch' && breadcrumb.data) {
+                breadcrumb.message = breadcrumb.data.url;
+            }
+
+            // DOM breadcrumbs (`ui.click`, `ui.input`…) describe the element as a CSS-like selector that
+            // includes some of its attributes. Labels, titles, alt texts and names often hold user data,
+            // such as a file or device name in a Drive row's `aria-label`.
+            if (breadcrumb.category?.startsWith('ui.') && breadcrumb.message) {
+                breadcrumb.message = breadcrumb.message.replace(UI_SELECTOR_ATTRIBUTE_REGEX, '[$1="[Filtered]"]');
+            }
+
+            // The rules above only cover the breadcrumb categories that existed when they
+            // were written. Every other breadcrumb has to get the same treatment rather
+            // than passing through untouched: `drive.logger`, for instance, carries every
+            // Drive log line as a free-form string. Redact generically so that the next
+            // category someone adds is covered by default.
+            const redactFragment = !breadcrumb.category?.startsWith('ui.');
+
+            if (breadcrumb.message) {
+                breadcrumb.message = redactSensitiveString(breadcrumb.message, {
+                    ...redactionOptions,
+                    redactFragment,
+                });
+            }
+
+            if (breadcrumb.data) {
+                redactSensitiveContainer(breadcrumb.data, { ...redactionOptions, redactFragment });
+            }
+
+            return breadcrumb;
+        });
+    }
+
+    // Anything after a hash may be sensitive (e.g. a public share password, Ex:
+    // https://drive.proton.dev/urls/TBYS1295RG#[password]), so always redact it.
+    if (event.exception && event.exception.values) {
+        event.exception.values = event.exception.values.map((error) => {
+            if (error.value) {
+                error.value = redactSensitiveString(error.value, redactionOptions);
+            }
+
+            return error;
+        });
+    }
+
+    // `extra` is free-form and is never enumerated above, yet it carries raw strings
+    // (e.g. Drive's `extra.logMessage`, which is the verbatim log line whose copy in
+    // `event.exception` we do redact). Run last so additions above are covered too.
+    if (event.extra) {
+        redactSensitiveContainer(event.extra, redactionOptions);
+    }
+
+    return event;
+};
+
 export const setUID = (uid: string | undefined) => {
     context.authHeaders = uid ? getUIDHeaders(uid) : {};
 };
@@ -357,6 +511,21 @@ const getDefaultIgnoreErrors = (): SentryIgnoreErrors => {
     ];
 };
 
+const getAppSentryDSN = ({ SENTRY_DSN, SENTRY_DESKTOP_DSN }: ProtonConfig) =>
+    isElectronApp ? SENTRY_DESKTOP_DSN || SENTRY_DSN : SENTRY_DSN;
+
+const getRedactionOptions = ({ APP_NAME }: ProtonConfig): RedactionOptions => ({
+    keepLexicalErrorArgs: APPS_KEEPING_LEXICAL_ERROR_ARGS.has(APP_NAME),
+});
+
+/**
+ * The DSN that sends through the API's Sentry tunnel on `host`.
+ * Assumes sentryDSN is: https://111b3eeaaec34cae8e812df705690a36@sentry/11
+ * To get https://111b3eeaaec34cae8e812df705690a36@protonmail.com/api/core/v4/reports/sentry/11
+ */
+const getTunnelDSN = (sentryDSN: string, host: string) =>
+    sentryDSN.replace('sentry', `${host}/api/core/v4/reports/sentry`);
+
 function main({
     config,
     denyUrls = getDefaultDenyUrls(),
@@ -367,12 +536,10 @@ function main({
     beforeSendIgnore,
     setupIgnore = ({ host }) => isLocalhost(host),
 }: SentryOptions) {
-    const { SENTRY_DSN, SENTRY_DESKTOP_DSN, APP_VERSION } = config;
-    const sentryDSN = isElectronApp ? SENTRY_DESKTOP_DSN || SENTRY_DSN : SENTRY_DSN;
+    const { APP_VERSION } = config;
+    const sentryDSN = getAppSentryDSN(config);
     const { host, release, environment } = sentryConfig;
-    const redactionOptions: RedactionOptions = {
-        keepLexicalErrorArgs: APPS_KEEPING_LEXICAL_ERROR_ARGS.has(config.APP_NAME),
-    };
+    const redactionOptions = getRedactionOptions(config);
 
     // No need to configure it if we don't load the DSN
     if (!sentryDSN || setupIgnore(sentryConfig)) {
@@ -381,12 +548,8 @@ function main({
 
     setUID(UID);
 
-    // Assumes sentryDSN is: https://111b3eeaaec34cae8e812df705690a36@sentry/11
-    // To get https://111b3eeaaec34cae8e812df705690a36@protonmail.com/api/core/v4/reports/sentry/11
-    const dsn = sentryDSN.replace('sentry', `${host}/api/core/v4/reports/sentry`);
-
     init({
-        dsn,
+        dsn: getTunnelDSN(sentryDSN, host),
         release,
         environment,
         normalizeDepth: 5,
@@ -401,6 +564,15 @@ function main({
         // Disable client reports. Client reports are used by sentry to retry events that failed to send on visibility change.
         // Unfortunately Sentry does not use the custom transport for those, and thus fails to add the headers the API requires.
         sendClientReports: false,
+        beforeBreadcrumb(breadcrumb, hint) {
+            // Build the message of DOM breadcrumbs from the element, so that labels, titles, alt texts and names
+            // never get into it. `redactSentryEvent` keeps a regex as a backup. Fail closed: a message that
+            // cannot be rebuilt becomes Sentry's own `<unknown>` instead of keeping the raw selector.
+            if (breadcrumb.category?.startsWith('ui.')) {
+                breadcrumb.message = buildUiBreadcrumbMessage(hint?.event) ?? '<unknown>';
+            }
+            return breadcrumb;
+        },
         beforeSend(event, hint) {
             if (beforeSendIgnore?.(event, hint)) {
                 return null;
@@ -422,74 +594,6 @@ function main({
                 return null;
             }
 
-            if (event.request?.url) {
-                event.request.url = redactSensitiveString(event.request.url, redactionOptions);
-            }
-
-            if (event.request?.headers) {
-                redactSensitiveContainer(event.request.headers, redactionOptions);
-            }
-
-            if (event.message) {
-                event.message = redactSensitiveString(event.message, redactionOptions);
-            }
-
-            if (event.contexts) {
-                redactSensitiveContainer(event.contexts, redactionOptions);
-            }
-
-            if (event.tags) {
-                redactSensitiveContainer(event.tags, redactionOptions);
-            }
-            if (event.breadcrumbs) {
-                event.breadcrumbs = event.breadcrumbs.map((breadcrumb) => {
-                    if (breadcrumb.category === 'fetch' && breadcrumb.data) {
-                        breadcrumb.message = breadcrumb.data.url;
-                    }
-
-                    // Button titles may contain accidental PII
-                    if (
-                        breadcrumb.category === 'ui.click' &&
-                        breadcrumb.message &&
-                        breadcrumb.message.startsWith('button')
-                    ) {
-                        breadcrumb.message = breadcrumb.message.replace(/\[title=".+?"\]/g, '[title="(Filtered)"]');
-                    }
-
-                    // The rules above only cover the breadcrumb categories that existed when they
-                    // were written. Every other breadcrumb has to get the same treatment rather
-                    // than passing through untouched: `drive.logger`, for instance, carries every
-                    // Drive log line as a free-form string. Redact generically so that the next
-                    // category someone adds is covered by default.
-                    const redactFragment = !breadcrumb.category?.startsWith('ui.');
-
-                    if (breadcrumb.message) {
-                        breadcrumb.message = redactSensitiveString(breadcrumb.message, {
-                            ...redactionOptions,
-                            redactFragment,
-                        });
-                    }
-
-                    if (breadcrumb.data) {
-                        redactSensitiveContainer(breadcrumb.data, { ...redactionOptions, redactFragment });
-                    }
-
-                    return breadcrumb;
-                });
-            }
-
-            // Anything after a hash may be sensitive (e.g. a public share password, Ex:
-            // https://drive.proton.dev/urls/TBYS1295RG#[password]), so always redact it.
-            if (event.exception && event.exception.values) {
-                event.exception.values = event.exception.values.map((error) => {
-                    if (error.value) {
-                        error.value = redactSensitiveString(error.value, redactionOptions);
-                    }
-
-                    return error;
-                });
-            }
-
             // This should help provide more context for Promise rejections that throw an Event object instead of an Error object.
             if (hint && hint.originalException instanceof Event) {
                 event.extra = event.extra || {};
@@ -499,14 +603,7 @@ function main({
                 };
             }
 
-            // `extra` is free-form and is never enumerated above, yet it carries raw strings
-            // (e.g. Drive's `extra.logMessage`, which is the verbatim log line whose copy in
-            // `event.exception` we do redact). Run last so additions above are covered too.
-            if (event.extra) {
-                redactSensitiveContainer(event.extra, redactionOptions);
-            }
-
-            return event;
+            return redactSentryEvent(event, redactionOptions);
         },
         // Some ignoreErrors and denyUrls are taken from this gist: https://gist.github.com/Chocksy/e9b2cdd4afc2aadc7989762c4b8b495a
         // This gist is suggested in the Sentry documentation: https://docs.sentry.io/clients/javascript/tips/#decluttering-sentry
@@ -518,6 +615,43 @@ function main({
         scope.setTag('appVersion', APP_VERSION);
     });
 }
+
+type SentryTunnelOptions = {
+    /** The project's DSN, rewritten to the API's Sentry tunnel on the app's host */
+    dsn: string;
+    /** The app's own Sentry fetch: the content type the tunnel expects, and the session's UID headers */
+    fetch: typeof fetch;
+    /** False while the user doesn't allow crash reports (`setSentryEnabled`) */
+    enabled: () => boolean;
+    environment: string;
+    /** The app's redaction, as its own client's `beforeSend` applies it */
+    beforeSend: <T extends SentryEvent>(event: T, hint: EventHint) => T | null;
+};
+
+/**
+ * What a Sentry client of a library's own needs to send to that library's project, `projectDSN` (in the form
+ * `https://<key>@sentry/<id>`, as the app's DSN), the way the app's client sends to the app's: through the API's Sentry
+ * tunnel, while the user allows crash reports, with the same environment and redaction. Undefined where the app's client
+ * sends nothing: a build without the app's DSN (anything but production), or localhost.
+ */
+export const getSentryTunnelOptions = (
+    config: ProtonConfig,
+    projectDSN: string,
+    { host, environment }: SentryConfig = getDefaultSentryConfig(config)
+): SentryTunnelOptions | undefined => {
+    if (!getAppSentryDSN(config) || isLocalhost(host)) {
+        return undefined;
+    }
+    const redactionOptions = getRedactionOptions(config);
+
+    return {
+        dsn: getTunnelDSN(projectDSN, host),
+        fetch: sentryFetch,
+        enabled: () => context.enabled,
+        environment,
+        beforeSend: (event) => redactSentryEvent(event, redactionOptions),
+    };
+};
 
 export const setSentryTags = (tags: Record<string, any>) => {
     configureScope((scope) => {
@@ -580,6 +714,7 @@ export enum SentryMailInitiatives {
     MOVE_ACTIONS = 'move-actions',
     REMOVE_EMAIL_TRACKERS = 'remove-email-trackers',
     SAVE_TO_DRIVE = 'save-to-drive',
+    SEND_FROM_DRIVE = 'send-from-drive',
     UPSELL_MODALS = 'upsell-modals',
     CATEGORIES_VIEW = 'categories-view',
     LOGGER = 'mail-logger',

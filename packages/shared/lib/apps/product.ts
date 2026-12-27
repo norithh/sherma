@@ -26,6 +26,7 @@ const productParamToHeader: { [key in NonNullable<ProductParam>]: AllowedProduct
     'proton-account-lite': 'generic',
     'proton-admin': '',
     'proton-authenticator': 'pass',
+    'proton-bridge': 'mail',
     'proton-calendar': 'calendar',
     'proton-console': '',
     'proton-contacts': 'mail',
@@ -45,6 +46,7 @@ const productParamToHeader: { [key in NonNullable<ProductParam>]: AllowedProduct
     'proton-vpn-settings': 'vpn',
     'proton-wallet': 'wallet',
     'proton-spaces': 'spaces',
+    'proton-translate': 'lumo',
     business: 'business',
     generic: 'generic',
 };

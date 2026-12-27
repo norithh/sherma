@@ -11,18 +11,18 @@ export const FLAGS_WITH_VARIANT = [
     'WebApiRateLimiter',
     'MaxContactsImport',
     'ShowLiteAppCheckoutV2',
-    'Vpn2024AddonsExperiment',
+    'CheckoutAddonsPlacement',
     'MeetSpotlightType',
     'OrganizationLevelEasySwitch',
-    'VPNReferralWithoutTrial',
     'B2BAlwaysOnWindowsRelease',
     'MeetScreenShareAudioSupportedElectronVersion',
-    'CheckoutCondensedAddons',
-    'InboxBringYourOwnEmailImportPeriodExperiment',
+    'InboxBringYourOwnEmailCleanupExperiment',
     'PingOMaticEventLoopInterval',
     'OnboardingStepsExperiment',
     'PostSignupSurveyExperiment',
     'BookmarkNudgeExperiment',
+    'UpgradePageMailPlusMonthlyExperiment',
+    'BYOEFreeTrial',
 ] satisfies FeatureFlag[];
 
 /**
@@ -38,20 +38,16 @@ export type WebApiRateLimiterVariant = 'Config';
 export type MaxContactsImportVariant = 'Config';
 export type ShowLiteAppCheckoutV2Variant = 'A' | 'B';
 export type OrganizationLevelEasySwitchVariant = 'Config';
-export type VPNReferralWithoutTrialVariant = 'A' | 'B';
 export type B2BAlwaysOnWindowsReleaseVariant = 'version';
 export type MeetScreenShareAudioSupportedElectronVersionVariant = 'version';
 export type PingOMaticEventLoopIntervalVariant = 'Config';
-export type EnableVpn2024AddonsExperimentVariant =
-    | 'lumo-addon-only'
-    | 'meet-addon-only'
-    | 'pass-addon-only'
-    | 'no-addon';
-export type CheckoutCondensedAddonsVariant = 'control' | 'condensed';
-export type InboxBringYourOwnEmailImportPeriodExperimentVariant = 'Control' | 'Treatment';
+export type CheckoutAddonsPlacementVariant = 'default' | 'optional' | 'no-addons';
+export type InboxBringYourOwnEmailCleanupExperimentVariant = 'Control' | 'Treatment';
 export type OnboardingStepsExperimentVariant = 'Control' | 'Treatment1' | 'Treatment2' | 'Treatment3' | 'Treatment4';
 export type PostSignupSurveyExperimentVariant = 'Control' | 'Treatment1' | 'Treatment2' | 'Treatment3' | 'Treatment4';
 export type BookmarkNudgeExperimentVariant = 'Control' | 'Treatment';
+export type UpgradePageMailPlusMonthlyExperimentVariant = 'Control' | 'MailPlusMonthlyFirst';
+export type BYOEFreeTrialVariant = 'Card' | 'Cardless';
 
 /**
  * @description Union type of the list of feature flags with a variant.
@@ -76,17 +72,17 @@ type FeatureFlagVariantMap = {
     MaxContactsImport: VariantReturnType<MaxContactsImportVariant>;
     ShowLiteAppCheckoutV2: VariantReturnType<ShowLiteAppCheckoutV2Variant>;
     OrganizationLevelEasySwitch: VariantReturnType<OrganizationLevelEasySwitchVariant>;
-    Vpn2024AddonsExperiment: VariantReturnType<EnableVpn2024AddonsExperimentVariant>;
     MeetSpotlightType: VariantReturnType<MeetSpotlightTypeVariant>;
-    VPNReferralWithoutTrial: VariantReturnType<VPNReferralWithoutTrialVariant>;
     B2BAlwaysOnWindowsRelease: VariantReturnType<B2BAlwaysOnWindowsReleaseVariant>;
     MeetScreenShareAudioSupportedElectronVersion: VariantReturnType<MeetScreenShareAudioSupportedElectronVersionVariant>;
-    CheckoutCondensedAddons: VariantReturnType<CheckoutCondensedAddonsVariant>;
-    InboxBringYourOwnEmailImportPeriodExperiment: VariantReturnType<InboxBringYourOwnEmailImportPeriodExperimentVariant>;
+    InboxBringYourOwnEmailCleanupExperiment: VariantReturnType<InboxBringYourOwnEmailCleanupExperimentVariant>;
     PingOMaticEventLoopInterval: VariantReturnType<PingOMaticEventLoopIntervalVariant>;
     OnboardingStepsExperiment: VariantReturnType<OnboardingStepsExperimentVariant>;
     PostSignupSurveyExperiment: VariantReturnType<PostSignupSurveyExperimentVariant>;
+    CheckoutAddonsPlacement: VariantReturnType<CheckoutAddonsPlacementVariant>;
     BookmarkNudgeExperiment: VariantReturnType<BookmarkNudgeExperimentVariant>;
+    UpgradePageMailPlusMonthlyExperiment: VariantReturnType<UpgradePageMailPlusMonthlyExperimentVariant>;
+    BYOEFreeTrial: VariantReturnType<BYOEFreeTrialVariant>;
 };
 
 /**

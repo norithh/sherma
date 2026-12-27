@@ -4,10 +4,11 @@ import { createUseContext } from '../../hooks/useContextFactory';
 import type { UsePeriodOtpCodeOptions } from '../../hooks/useOTPCode';
 import type { PassConfig } from '../../hooks/usePassConfig';
 import type { AuthStore } from '../../lib/auth/store';
-import type { PassCoreProxy } from '../../lib/core/core.types';
 import type { I18nService } from '../../lib/i18n/service';
 import type { MonitorService } from '../../lib/monitor/service';
+import type { NativeAutofillService } from '../../lib/native-autofill/service';
 import type { ConnectivityService } from '../../lib/network/connectivity.service';
+import type { RustWorkerProxy } from '../../lib/rust/worker/types';
 import type { SettingsService } from '../../lib/settings/service';
 import type { SpotlightProxy } from '../../lib/spotlight/service';
 import type { SshAgentService } from '../../lib/ssh-agent/service';
@@ -16,13 +17,14 @@ import type { B2BEvent } from '../../types/data/b2b';
 import type { OnTelemetryEvent } from '../../types/data/telemetry';
 import type { ContextBridgeApi } from '../../types/desktop';
 import type { Maybe, MaybeNull } from '../../types/utils';
+import type { TotpCaptureResult } from '../../types/worker/otp';
 import type { ClientEndpoint, TabId } from '../../types/worker/runtime';
 import type { EventDispatcher } from '../../utils/event/dispatcher';
 import type { PassThemeService } from '../Layout/Theme/ThemeService';
 
 export interface PopupController {
     /** Opens popup in new window */
-    expand: (subpath?: string) => void;
+    expand: (pathname?: string) => void;
     /** `true` if popup is opened in a new window */
     expanded: boolean;
 }
@@ -45,7 +47,7 @@ export type PassCoreContextValue = {
     /** connectivity service/proxy */
     connectivity: ConnectivityService;
     /** Core proxy instance */
-    core: PassCoreProxy;
+    core: RustWorkerProxy;
     /** i18n service instance */
     i18n: I18nService;
     /** PassMonitor service */
@@ -67,6 +69,10 @@ export type PassCoreContextValue = {
     getDomainImage: (domain: string, signal: AbortSignal) => Promise<Maybe<string>>;
     /** Resolves the locally stored app logs */
     getLogs: () => Promise<string[]>;
+    /** Forks the current session for the account-lite app and resolves the
+     * fork selector, so the upgrade page opens without a new sign-in.
+     * Only implemented on clients that cannot rely on a web session. */
+    getLiteForkSelector?: () => Promise<MaybeNull<string>>;
     /** Returns the URL that should be opened when prompting for rating */
     getRatingURL?: () => string;
     /** defines how a client handles external links.
@@ -111,10 +117,16 @@ export type PassCoreContextValue = {
     removeBiometricsKey?: (authStore: AuthStore) => Promise<void>;
     /** Checks if this is the first time Pass is being launched */
     isFirstLaunch?: () => boolean;
+    /** Screenshots the underlying active tab and decodes an `otpauth://`
+     * QR code from it. Only defined in the extension popup: everywhere else
+     * there is no page underneath to scan. */
+    captureTotpFromPage?: () => Promise<TotpCaptureResult>;
     /** Only relevant for extension */
     popup?: PopupController;
     /** SSH agent service, only relevant for desktop */
     sshAgent?: MaybeNull<SshAgentService>;
+    /** MacOS desktop-only native autofill service */
+    nativeAutofill?: MaybeNull<NativeAutofillService>;
 };
 
 export type PassCoreProviderProps = PassCoreContextValue & { wasm?: boolean; bridge?: ContextBridgeApi };

@@ -36,6 +36,7 @@ import { useOrganization } from '../../Organization/OrganizationProvider';
 import { AdminPanelLabel } from '../B2B/AdminPanelLabel';
 import { Submenu } from '../Submenu';
 import { AppMenuButton } from './MenuButtons';
+import { MenuOrganization } from './MenuOrganization';
 import { MenuUser } from './MenuUser';
 
 import './MenuDropdown.scss';
@@ -91,7 +92,7 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
     const handleLock = useUserInitiatedLock(onLock);
 
     const handleMonitor = async () => {
-        if (EXTENSION_BUILD && popup?.expanded !== true) return popup?.expand?.('monitor');
+        if (EXTENSION_BUILD && popup?.expanded !== true) return popup?.expand?.(getLocalPath('monitor'));
         return navigate(getLocalPath('monitor'));
     };
 
@@ -109,6 +110,7 @@ export const MenuDropdown: FC<Props> = ({ onLock, onLogout, interactive }) => {
                 style={{ '--custom-max-width': DROPDOWN_SIZE.width }}
             >
                 <DropdownMenu>
+                    <MenuOrganization />
                     <MenuUser />
 
                     <hr className="mb-2 mx-4" aria-hidden="true" />

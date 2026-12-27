@@ -7,8 +7,8 @@ import type { ModelState } from '@proton/redux-utilities/initialModelState/inter
 import { getOrganizationRoles } from '@proton/shared/lib/api/organizationRoles';
 import type { OrganizationRole } from '@proton/shared/lib/interfaces/OrganizationRole';
 
+import { roleDetailCreated, roleDetailDeleted, roleDetailUpdated, roleDetailsLoaded } from '../organizationRoleDetails';
 import type { UserState } from '../user';
-import { isOwnerRoleSyncEnabled } from './helpers';
 
 const name = 'organizationRoles' as const;
 
@@ -23,11 +23,6 @@ export const selectOrganizationRoles = (state: OrganizationRolesState) => state[
 
 const modelThunk = createAsyncModelThunk<Model, OrganizationRolesState, ProtonThunkArguments>(`${name}/fetch`, {
     miss: async ({ extraArgument }) => {
-        const unleashClient = extraArgument.unleashClient;
-        const isEnabled = isOwnerRoleSyncEnabled(unleashClient) || (unleashClient?.isEnabled('AdminRoleMVP') ?? false);
-        if (!isEnabled) {
-            return [];
-        }
         const { Roles } = await extraArgument.api<{ Roles: OrganizationRole[] }>(getOrganizationRoles());
         return Roles;
     },
@@ -41,6 +36,28 @@ const slice = createSlice({
     reducers: {},
     extraReducers: (builder) => {
         handleAsyncModel(builder, modelThunk);
+        builder
+            .addCase(roleDetailsLoaded, (state, { payload }) => {
+                if (state.value) {
+                    state.value = payload.map(({ Role }) => Role);
+                }
+            })
+            .addCase(roleDetailCreated, (state, { payload: { Role } }) => {
+                if (
+                    state.value &&
+                    !state.value.some(({ OrganizationRoleID }) => OrganizationRoleID === Role.OrganizationRoleID)
+                ) {
+                    state.value.push(Role);
+                }
+            })
+            .addCase(roleDetailUpdated, (state, { payload: { Role } }) => {
+                state.value = state.value?.map((role) =>
+                    role.OrganizationRoleID === Role.OrganizationRoleID ? Role : role
+                );
+            })
+            .addCase(roleDetailDeleted, (state, { payload: roleID }) => {
+                state.value = state.value?.filter(({ OrganizationRoleID }) => OrganizationRoleID !== roleID);
+            });
     },
 });
 

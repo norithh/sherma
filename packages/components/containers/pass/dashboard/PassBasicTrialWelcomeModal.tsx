@@ -4,18 +4,18 @@ import { c } from 'ttag';
 
 import { Button } from '@proton/atoms/Button/Button';
 import { ButtonLike } from '@proton/atoms/Button/ButtonLike';
+import { Time } from '@proton/atoms/Time/Time';
 import { IcClock } from '@proton/icons/icons/IcClock';
 import { IcHourglass } from '@proton/icons/icons/IcHourglass';
 import { IcLifeRing } from '@proton/icons/icons/IcLifeRing';
+import { getCheckoutPath } from '@proton/payments/core/checkout';
 import { CYCLE, PLANS, PLAN_NAMES } from '@proton/payments/core/constants';
-import { getSubscriptionSearchParamsString } from '@proton/payments/core/subscription/search-params';
 import { APPS } from '@proton/shared/lib/constants';
 
 import SettingsLink from '../../../components/link/SettingsLink';
 import ModalTwo from '../../../components/modalTwo/Modal';
 import ModalTwoContent from '../../../components/modalTwo/ModalContent';
 import type { ModalStateProps } from '../../../components/modalTwo/useModalState';
-import Time from '../../../components/time/Time';
 
 import './PassBasicTrialWelcomeModal.scss';
 
@@ -53,13 +53,13 @@ const PassBasicTrialWelcomeModal = ({ trialEndDate, ...modalProps }: Props) => {
         </Time>
     );
 
-    const optOutPath = `/dashboard?${getSubscriptionSearchParamsString({
+    const optOutPath = getCheckoutPath({
         plan: PLANS.PASS_BASIC,
         cycle: CYCLE.MONTHLY,
         target: 'checkout',
         fixedPlan: true,
         fixedCycle: true,
-    })}`;
+    });
 
     return (
         <ModalTwo {...modalProps} enableCloseWhenClickOutside>

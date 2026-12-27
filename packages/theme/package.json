@@ -4,11 +4,16 @@
     "license": "GPL-3.0",
     "sideEffects": false,
     "exports": {
+        "./ColorSchemeSync": "./ColorSchemeSync.tsx",
         "./constants": "./constants.ts",
         "./initElectronClassnames": "./initElectronClassnames.ts",
+        "./NgcThemeProvider": "./NgcThemeProvider.tsx",
+        "./ngcApps": "./ngcApps.ts",
+        "./ngcCookieStorage": "./ngcCookieStorage.ts",
         "./ThemeProvider": "./ThemeProvider.tsx",
         "./themeCookieStorage": "./themeCookieStorage.ts",
         "./themes": "./themes.ts",
+        "./themeSetting": "./themeSetting.ts",
         "./useSyncIframeStyles": "./useSyncIframeStyles.ts",
         "./useThemeQueryParameter": "./useThemeQueryParameter.ts"
     },

@@ -3,6 +3,7 @@ import { all } from 'redux-saga/effects';
 import paymentNudgeSagas from '../payment-nudge/sagas';
 import type { PassSaga, RootSagaOptions } from '../types';
 import accessTokenSagas from './access-token/access-token.sagas';
+import accessEditExpiration from './access/access-edit-expiration.saga';
 import accessEditRole from './access/access-edit-role.saga';
 import accessLeave from './access/access-leave.saga';
 import accessSagas from './access/access-options.saga';
@@ -78,6 +79,7 @@ import monitorAddressToggle from './monitor/monitor-address.toggle.saga';
 import monitorToggle from './monitor/monitor-toggle.saga';
 import sentinelToggle from './monitor/sentinel-toggle.saga';
 import notificationSagas from './notifications/notifications.sagas';
+import organizationBranding from './organization/organization.branding.saga';
 import organizationPauseList from './organization/organization.pause-list.saga';
 import organizationSettings from './organization/organization.settings.saga';
 import secureLinkSagas from './secure-links/secure-links.sagas';
@@ -112,6 +114,7 @@ const COMMON_SAGAS = [
     ...secureLinkSagas,
     ...ssoSagas,
     ...vaultVisibility,
+    accessEditExpiration,
     accessEditRole,
     accessLeave,
     accessRemoveMember,
@@ -137,6 +140,7 @@ const COMMON_SAGAS = [
     groupsGetAll,
     groupsGet,
     groupsMembers,
+    organizationBranding,
     organizationPauseList,
     organizationSettings,
     groupInviteAccept,

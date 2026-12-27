@@ -12,6 +12,8 @@ import type {
     AuthorizedPaymentIntent,
     CbCardConfig,
     CbIframeConfig,
+    ChargebeeButtonType,
+    ChargebeeIframeType,
     DirectDebitCustomer,
     FormValidationErrors,
     MessageBusResponse,
@@ -27,25 +29,12 @@ import type {
     OnChangeRenderModeHandler,
     OnDirectDebitSubmitHandler,
     OnGetBinHandler,
-    OnSetApplePayPaymentIntentHandler,
-    OnSetGooglePayPaymentIntentHandler,
-    OnSetIdealPaymentIntentHandler,
-    OnSetPaypalPaymentIntentHandler,
     OnUpdateFieldsHandler,
     OnValidateFormHandler,
     OnVerifySavedCardHandler,
-    SetApplePayPaymentIntentEvent,
-    SetGooglePayPaymentIntentEvent,
-    SetIdealPaymentIntentEvent,
-    SetPaypalPaymentIntentEvent,
+    SetPaymentIntentEvent,
 } from './message-bus';
 import { createMessageBus, getMessageBus } from './message-bus';
-import applePayTemplateString from './templates/apple-pay.html?raw';
-import cardTemplateString from './templates/card.html?raw';
-import googlePayTemplateString from './templates/google-pay.html?raw';
-import idealTemplateString from './templates/ideal.html?raw';
-import paypalTemplateString from './templates/paypal.html?raw';
-import warningIcon from './templates/warningicon.html?raw';
 import { trackFocus } from './ui-utils';
 
 export const FALLBACK_EMAIL: string = 'fallback@payments.protontech.ch';
@@ -121,6 +110,37 @@ async function withTimeout<T>(promise: Promise<T>, stage: string, ms: number): P
 const CARD_COMPONENTS_TIMEOUT = 20000;
 const CARD_MOUNT_TIMEOUT = 20000;
 
+let walletButtonObserver: ResizeObserver | undefined;
+
+/**
+ * Scales a wallet button to the height of our own buttons. Apple Pay and Google Pay draw at their own fixed
+ * height (40-44px) and offer no way to go lower, so the drawn height is measured and scaled down.
+ * @param selector - The container the wallet button is mounted in.
+ */
+function fitWalletButtonHeight(selector: string) {
+    walletButtonObserver?.disconnect();
+    walletButtonObserver = undefined;
+
+    const container = document.querySelector<HTMLElement>(selector);
+    const button = container?.firstElementChild;
+    if (!container || !(button instanceof HTMLElement) || typeof ResizeObserver === 'undefined') {
+        return;
+    }
+
+    const fit = () => {
+        const { marginTop, marginBottom } = getComputedStyle(button);
+        const drawnHeight = button.offsetHeight + parseFloat(marginTop) + parseFloat(marginBottom);
+        if (drawnHeight > 0) {
+            container.style.setProperty('--wallet-button-height', String(drawnHeight));
+            container.style.transformOrigin = `left ${-parseFloat(marginTop)}px`;
+        }
+    };
+
+    fit();
+    walletButtonObserver = new ResizeObserver(() => requestAnimationFrame(fit));
+    walletButtonObserver.observe(button);
+}
+
 function getChargebeeFormWrapper(): HTMLElement {
     const chargebeeFormWrapper = document.getElementById('chargebee-form-wrapper');
     if (!chargebeeFormWrapper) {
@@ -130,8 +150,26 @@ function getChargebeeFormWrapper(): HTMLElement {
     return chargebeeFormWrapper;
 }
 
-function setTemplate(template: string) {
-    getChargebeeFormWrapper().innerHTML = template;
+type TemplateId =
+    | 'card-template'
+    | 'paypal-template'
+    | 'ideal-template'
+    | 'apple-pay-template'
+    | 'google-pay-template'
+    | 'warning-icon-template';
+
+function cloneTemplate(templateId: TemplateId): Element {
+    const template = document.getElementById(templateId);
+    const root = template instanceof HTMLTemplateElement ? template.content.firstElementChild : null;
+    if (!root) {
+        throw new Error(`Template ${templateId} not found`);
+    }
+
+    return root.cloneNode(true) as Element;
+}
+
+function setTemplate(templateId: TemplateId) {
+    getChargebeeFormWrapper().replaceChildren(cloneTemplate(templateId));
 }
 
 function getCssVariable(name: ChargebeeCssVariable): string {
@@ -152,15 +190,46 @@ function setCssVariables(cssVariablesOverride?: ChargebeeCssVariables) {
 }
 
 function hideError(element: HTMLDivElement) {
-    element.innerHTML = '';
+    element.replaceChildren();
 }
 
 function renderError(element: HTMLDivElement, error: string) {
-    element.innerHTML = warningIcon;
-
     const errorSpan = document.createElement('span');
     errorSpan.textContent = error;
-    element.appendChild(errorSpan);
+    element.replaceChildren(cloneTemplate('warning-icon-template'), errorSpan);
+}
+
+function getTranslation(key: keyof CbCardConfig['translations']): string {
+    const translations = (getConfiguration() as CbCardConfig).translations;
+    return translations[key];
+}
+
+/** The labels of the expanded mode. They are placed by the grid of the expanded mode, so the order does not matter. */
+function renderExpandedLabels(cardInputElement: HTMLDivElement, enabled: boolean) {
+    for (const label of cardInputElement.querySelectorAll('.cb-input-label')) {
+        label.remove();
+    }
+
+    if (!enabled) {
+        return;
+    }
+
+    // The labels are placed with the grid areas of the expanded mode. The area is set here and not in the stylesheet,
+    // which is purged of the selectors that the templates do not use.
+    const labels = [
+        { area: 'number-label', field: 'card-number', translation: 'cardNumberLabel' },
+        { area: 'expiry-label', field: 'card-expiry', translation: 'cardExpiryLabel' },
+        { area: 'cvc-label', field: 'card-cvc', translation: 'cardCvcLabel' },
+    ] as const;
+
+    for (const { area, field, translation } of labels) {
+        const label = document.createElement('label');
+        label.classList.add('cb-input-label');
+        label.htmlFor = field;
+        label.style.gridArea = area;
+        label.textContent = getTranslation(translation);
+        cardInputElement.appendChild(label);
+    }
 }
 
 function setCardFormRenderMode() {
@@ -169,12 +238,10 @@ function setCardFormRenderMode() {
     const cardInputElement = document.querySelector('.card-input') as HTMLDivElement;
     cardInputElement.classList.remove('card-input--one-line');
     cardInputElement.classList.remove('card-input--two-line');
+    cardInputElement.classList.remove('card-input--expanded');
     cardInputElement.classList.add(`card-input--${renderMode}`);
-}
 
-function getTranslation(key: keyof CbCardConfig['translations']): string {
-    const translations = (getConfiguration() as CbCardConfig).translations;
-    return translations[key];
+    renderExpandedLabels(cardInputElement, renderMode === 'expanded');
 }
 
 function getSharedOptions() {
@@ -201,7 +268,7 @@ function getSharedOptions() {
 }
 
 async function renderCreditCardForm() {
-    setTemplate(cardTemplateString);
+    setTemplate('card-template');
     setCardFormRenderMode();
     setCssVariables();
 
@@ -338,7 +405,7 @@ async function renderCreditCardForm() {
 
             const iconErrorElement = document.createElement('div');
             iconErrorElement.classList.add('icon-error');
-            iconErrorElement.innerHTML = warningIcon;
+            iconErrorElement.appendChild(cloneTemplate('warning-icon-template'));
             inputElement.appendChild(iconErrorElement);
         }
     }
@@ -528,77 +595,8 @@ async function renderCreditCardForm() {
     }
 }
 
-async function renderPaypal() {
-    setTemplate(paypalTemplateString);
-
-    const paypalHandler = await getChargebeeInstance().load('paypal');
-    addCheckpoint('paypal_loaded');
-
-    const handlePaypalPayment = () => {
-        paypalHandler
-            .handlePayment({
-                success: (result: AuthorizedPaymentIntent) => {
-                    addCheckpoint('paypal_payment_success');
-                    getMessageBus().sendPaypalAuthorizedMessage({
-                        paymentIntent: result,
-                    });
-                },
-                error: (_: PaymentIntent, error: any) => {
-                    addCheckpoint('paypal_payment_failed');
-                    getMessageBus().sendPaypalFailedMessage(error);
-                },
-                click: () => {
-                    addCheckpoint('paypal_clicked');
-                    getMessageBus().sendPaypalClickedMessage();
-                },
-                cancel: () => {
-                    addCheckpoint('paypal_cancelled');
-                    getMessageBus().sendPaypalCancelledMessage();
-                },
-            })
-            .catch(() => {});
-    };
-
-    const handleSetPaypalPaymentIntent = async (
-        event: SetPaypalPaymentIntentEvent
-    ): Promise<MessageBusResponse<void>> => {
-        try {
-            const { paymentIntent } = event;
-            paypalHandler.setPaymentIntent(paymentIntent);
-            addCheckpoint('paypal_set_payment_intent');
-
-            const defaultPaypalButtonHeight = 36;
-            const height = event.paypalButtonHeight ?? defaultPaypalButtonHeight;
-            await paypalHandler.mountPaymentButton('#paypal-button', {
-                style: {
-                    height,
-                },
-            });
-
-            void handlePaypalPayment();
-
-            return {
-                status: 'success',
-                data: undefined,
-            };
-        } catch (error) {
-            return {
-                status: 'failure',
-                error,
-            };
-        }
-    };
-
-    const onSetPaypalPaymentIntent: OnSetPaypalPaymentIntentHandler = async (event, sendResponseToParent) => {
-        const response = await handleSetPaypalPaymentIntent(event);
-        sendResponseToParent(response);
-    };
-
-    getMessageBus().onSetPaypalPaymentIntent = onSetPaypalPaymentIntent;
-}
-
 async function renderIdeal() {
-    setTemplate(idealTemplateString);
+    setTemplate('ideal-template');
 
     const cbInstance = getChargebeeInstance();
     await cbInstance.load('ideal');
@@ -643,7 +641,7 @@ async function renderIdeal() {
     };
 
     const handleSetIdealPaymentIntent = async (
-        event: SetIdealPaymentIntentEvent
+        event: SetPaymentIntentEvent<'ideal'>
     ): Promise<MessageBusResponse<void>> => {
         try {
             currentPaymentIntent = event.paymentIntent;
@@ -676,12 +674,10 @@ async function renderIdeal() {
         }
     };
 
-    const onSetIdealPaymentIntent: OnSetIdealPaymentIntentHandler = async (event, sendResponseToParent) => {
+    getMessageBus().onSetPaymentIntent('ideal', async (event, sendResponseToParent) => {
         const response = await handleSetIdealPaymentIntent(event);
         sendResponseToParent(response);
-    };
-
-    getMessageBus().onSetIdealPaymentIntent = onSetIdealPaymentIntent;
+    });
 }
 
 async function renderSavedCard() {
@@ -792,68 +788,71 @@ async function renderDirectDebit() {
     messageBus.onDirectDebitSubmit = onSubmitDirectDebit;
 }
 
-async function renderApplePay() {
-    setTemplate(applePayTemplateString);
+type ButtonIframeType = Exclude<ChargebeeButtonType, 'ideal'>;
 
-    await loadApplePaySdk();
+type PaymentButtonHooks<T extends ButtonIframeType> = {
+    beforeLoad?: () => Promise<void>;
+    mountOptions?: (event: SetPaymentIntentEvent<T>) => object;
+    afterMount?: (selector: string) => void;
+    /** Without it, the button hands the SDK no `challenge` key at all, as before the shared lifecycle. */
+    challenge?: (url: string) => void;
+};
 
-    const applePayHandler = await getChargebeeInstance().load('apple-pay');
-    addCheckpoint('apple_pay_loaded');
+/** The lifecycle every Chargebee payment button shares. Each button passes only what differs. */
+async function renderPaymentButton<T extends ButtonIframeType>(type: T, hooks: PaymentButtonHooks<T> = {}) {
+    const checkpointPrefix = type.replace(/-/g, '_');
+    const containerId = `${type}-button`;
+    const selector = `#${containerId}`;
+    addCheckpoint(`rendering_${checkpointPrefix}`);
 
-    const handleApplePayPayment = () => {
-        applePayHandler
+    setTemplate(`${type}-template`);
+    await hooks.beforeLoad?.();
+
+    const handler = await getChargebeeInstance().load(type);
+    addCheckpoint(`${checkpointPrefix}_loaded`);
+
+    const handlePayment = () => {
+        handler
             .handlePayment({
                 success: (result: AuthorizedPaymentIntent) => {
-                    addCheckpoint('apple_pay_payment_success');
-                    getMessageBus().sendApplePayAuthorizedMessage({
+                    addCheckpoint(`${checkpointPrefix}_payment_success`);
+                    getMessageBus().sendButtonMessage(type, 'authorized', {
                         paymentIntent: result,
                     });
                 },
                 error: (_: PaymentIntent, error: any) => {
-                    addCheckpoint('apple_pay_payment_failed');
-                    getMessageBus().sendApplePayFailedMessage(error);
+                    addCheckpoint(`${checkpointPrefix}_payment_failed`);
+                    getMessageBus().sendButtonMessage(type, 'failed', error);
                 },
                 click: () => {
-                    addCheckpoint('apple_pay_clicked');
-                    getMessageBus().sendApplePayClickedMessage();
+                    addCheckpoint(`${checkpointPrefix}_clicked`);
+                    getMessageBus().sendButtonMessage(type, 'clicked');
                 },
                 cancel: () => {
-                    addCheckpoint('apple_pay_cancelled');
-                    getMessageBus().sendApplePayCancelledMessage();
+                    addCheckpoint(`${checkpointPrefix}_cancelled`);
+                    getMessageBus().sendButtonMessage(type, 'cancelled');
                 },
+                ...(hooks.challenge && { challenge: hooks.challenge }),
             })
             .catch(() => {});
     };
 
-    const handleSetApplePayPaymentIntent = async (
-        event: SetApplePayPaymentIntentEvent
-    ): Promise<MessageBusResponse<void>> => {
+    const handleSetPaymentIntent = async (event: SetPaymentIntentEvent<T>): Promise<MessageBusResponse<void>> => {
         try {
-            const { paymentIntent } = event;
-            applePayHandler.setPaymentIntent(paymentIntent);
-            addCheckpoint('apple_pay_set_payment_intent');
+            handler.setPaymentIntent(event.paymentIntent);
+            addCheckpoint(`${checkpointPrefix}_set_payment_intent`);
 
-            /**
-             * default options are:
-             * {
-             *   locale: 'en_US',
-             *   buttonColor: ApplePayButtonColor.BLACK,
-             *   buttonType: ApplePayButtonType.PLAIN,
-             * }
-             *
-             * See ApplePayMountOptions in the attached *.md file for details.
-             */
-            const options = {};
-            await applePayHandler.mountPaymentButton('#apple-pay-button', options);
+            await handler.mountPaymentButton(selector, hooks.mountOptions?.(event) ?? {});
+            hooks.afterMount?.(selector);
 
-            void handleApplePayPayment();
+            void handlePayment();
 
             return {
                 status: 'success',
                 data: undefined,
             };
         } catch (error) {
-            addCheckpoint('apple_pay_mount_failed', { code: (error as any)?.code });
+            addCheckpoint(`${checkpointPrefix}_mount_failed`, { code: (error as any)?.code });
 
             return {
                 status: 'failure',
@@ -862,111 +861,84 @@ async function renderApplePay() {
         }
     };
 
-    const onSetApplePayPaymentIntent: OnSetApplePayPaymentIntentHandler = async (event, sendResponseToParent) => {
-        const response = await handleSetApplePayPaymentIntent(event);
+    getMessageBus().onSetPaymentIntent(type, async (event, sendResponseToParent) => {
+        const response = await handleSetPaymentIntent(event);
         sendResponseToParent(response);
-    };
-
-    getMessageBus().onSetApplePayPaymentIntent = onSetApplePayPaymentIntent;
+    });
 }
 
-async function renderGooglePay() {
-    setTemplate(googlePayTemplateString);
+const DEFAULT_PAYPAL_BUTTON_HEIGHT = 36;
 
-    const googlePayHandler = await getChargebeeInstance().load('google-pay');
-    addCheckpoint('google_pay_loaded');
+function renderPaypal() {
+    return renderPaymentButton('paypal', {
+        mountOptions: (event) => ({
+            style: {
+                height: event.paypalButtonHeight ?? DEFAULT_PAYPAL_BUTTON_HEIGHT,
+            },
+        }),
+    });
+}
 
-    const handleGooglePayPayment = () => {
-        googlePayHandler
-            .handlePayment({
-                success: (result: AuthorizedPaymentIntent) => {
-                    addCheckpoint('google_pay_payment_success');
-                    getMessageBus().sendGooglePayAuthorizedMessage({
-                        paymentIntent: result,
-                    });
-                },
-                error: (_: PaymentIntent, error: any) => {
-                    addCheckpoint('google_pay_payment_failed');
-                    getMessageBus().sendGooglePayFailedMessage(error);
-                },
-                click: () => {
-                    addCheckpoint('google_pay_clicked');
-                    getMessageBus().sendGooglePayClickedMessage();
-                },
-                cancel: () => {
-                    addCheckpoint('google_pay_cancelled');
-                    getMessageBus().sendGooglePayCancelledMessage();
-                },
-                challenge: (url: string) => {
-                    addCheckpoint('google_pay_3ds_challenge');
-                    getMessageBus().send3dsChallengeMessage({ url });
-                },
-            })
-            .catch(() => {});
-    };
+function renderApplePay() {
+    // Chargebee's default mount options (en_US, black, plain): see ApplePayMountOptions in apple-pay-chargebee-types.internal.md.
+    return renderPaymentButton('apple-pay', {
+        beforeLoad: loadApplePaySdk,
+        afterMount: fitWalletButtonHeight,
+    });
+}
 
-    const handleSetGooglePayPaymentIntent = async (
-        event: SetGooglePayPaymentIntentEvent
-    ): Promise<MessageBusResponse<void>> => {
-        try {
-            const { paymentIntent } = event;
-            googlePayHandler.setPaymentIntent(paymentIntent);
-            addCheckpoint('google_pay_set_payment_intent');
+function renderGooglePay() {
+    return renderPaymentButton('google-pay', {
+        // https://developers.google.com/pay/api/web/guides/resources/customize
+        mountOptions: () => ({
+            buttonColor: 'black', // todo: make it computed depending on light/dark mode
+            buttonRadius: 8,
+            buttonSizeMode: 'fill',
+        }),
+        afterMount: fitWalletButtonHeight,
+        challenge: (url) => {
+            addCheckpoint('google_pay_3ds_challenge');
+            getMessageBus().send3dsChallengeMessage({ url });
+        },
+    });
+}
 
-            /**
-             * https://developers.google.com/pay/api/web/guides/resources/customize
-             */
-            const options = {
-                buttonColor: 'black', // todo: make it computed depending on light/dark mode
-                buttonRadius: 8,
-                buttonSizeMode: 'fill',
-            };
-            await googlePayHandler.mountPaymentButton('#google-pay-button', options);
+const buttonRenderers = {
+    paypal: renderPaypal,
+    'apple-pay': renderApplePay,
+    'google-pay': renderGooglePay,
+} satisfies Record<ButtonIframeType, () => Promise<void>>;
 
-            void handleGooglePayPayment();
-
-            return {
-                status: 'success',
-                data: undefined,
-            };
-        } catch (error) {
-            return {
-                status: 'failure',
-                error,
-            };
-        }
-    };
-
-    const onSetGooglePayPaymentIntent: OnSetGooglePayPaymentIntentHandler = async (event, sendResponseToParent) => {
-        const response = await handleSetGooglePayPaymentIntent(event);
-        sendResponseToParent(response);
-    };
-
-    getMessageBus().onSetGooglePayPaymentIntent = onSetGooglePayPaymentIntent;
+function isButtonIframeType(type: ChargebeeIframeType): type is ButtonIframeType {
+    return Object.prototype.hasOwnProperty.call(buttonRenderers, type);
 }
 
 async function cbInit() {
-    if (getConfiguration().paymentMethodType === 'card') {
-        addCheckpoint('rendering_card');
-        await renderCreditCardForm();
-    } else if (getConfiguration().paymentMethodType === 'paypal') {
-        addCheckpoint('rendering_paypal');
-        await renderPaypal();
-    } else if (getConfiguration().paymentMethodType === 'saved-card') {
-        addCheckpoint('rendering_saved_card');
-        await renderSavedCard();
-    } else if (getConfiguration().paymentMethodType === 'direct-debit') {
-        addCheckpoint('rendering_direct_debit');
-        await renderDirectDebit();
-    } else if (getConfiguration().paymentMethodType === 'apple-pay') {
-        addCheckpoint('rendering_apple_pay');
-        await renderApplePay();
-    } else if (getConfiguration().paymentMethodType === 'google-pay') {
-        addCheckpoint('rendering_google_pay');
-        await renderGooglePay();
-    } else if (getConfiguration().paymentMethodType === 'ideal') {
-        addCheckpoint('rendering_ideal');
-        await renderIdeal();
+    const paymentMethodType = getConfiguration().paymentMethodType;
+
+    if (isButtonIframeType(paymentMethodType)) {
+        await buttonRenderers[paymentMethodType]();
+    } else {
+        switch (paymentMethodType) {
+            case 'card':
+                addCheckpoint('rendering_card');
+                await renderCreditCardForm();
+                break;
+            case 'saved-card':
+                addCheckpoint('rendering_saved_card');
+                await renderSavedCard();
+                break;
+            case 'direct-debit':
+                addCheckpoint('rendering_direct_debit');
+                await renderDirectDebit();
+                break;
+            case 'ideal':
+                addCheckpoint('rendering_ideal');
+                await renderIdeal();
+                break;
+            default:
+                paymentMethodType satisfies never;
+        }
     }
 
     addCheckpoint('rendered');

@@ -145,8 +145,9 @@ export const createAuthentication = (args?: Partial<Parameters<typeof createAuth
     });
 };
 
-const removeLoaderClassName = () => {
-    document.querySelector('.app-root-loader')?.classList.add('hidden');
+const removeStaticLoader = () => {
+    // Removed, not hidden: account's holds a copy of its loader page, ids and all
+    document.querySelector('.app-root-loader')?.remove();
 };
 
 export const init = ({
@@ -169,7 +170,7 @@ export const init = ({
     newVersionUpdater(config);
     sentry({ config, UID: authentication.UID });
     setVcalProdId(getProdId(config));
-    removeLoaderClassName();
+    removeStaticLoader();
 
     if (config.LOGICAL_SCSS) {
         initLogicalProperties();
@@ -184,6 +185,7 @@ export interface SessionPayloadData<IncludeUser extends boolean> {
     basename: string | undefined;
     url?: string;
     reloadDocument?: boolean;
+    roundTripSecret?: string;
 }
 
 interface PerformanceMeasure {
@@ -201,6 +203,7 @@ export const loadSession = async <IncludeUser extends boolean = false>({
     localID: localIDParam,
     performanceMeasure,
     resumeOptions = { user: false as IncludeUser },
+    forkEntryPath = FORK_PATH,
 }: {
     pathname: string;
     authentication: AuthenticationStore;
@@ -208,6 +211,8 @@ export const loadSession = async <IncludeUser extends boolean = false>({
     searchParams: URLSearchParams;
     unauthenticatedReturnUrl?: string;
     localID?: number;
+    /** Where the fork comes back, when the app asked Account for another path than /login, see `requestFork` */
+    forkEntryPath?: string;
     performanceMeasure?: {
         consumeFork: PerformanceMeasure;
         resumeSession: PerformanceMeasure;
@@ -238,7 +243,7 @@ export const loadSession = async <IncludeUser extends boolean = false>({
 
     try {
         if (localID === undefined) {
-            if (pathname.startsWith(FORK_PATH)) {
+            if (pathname.startsWith(forkEntryPath)) {
                 performanceMeasure?.consumeFork.start();
                 const result = await maybeConsumeFork({ api, mode: authentication.mode });
                 performanceMeasure?.consumeFork.end();
@@ -253,6 +258,7 @@ export const loadSession = async <IncludeUser extends boolean = false>({
                         basename: authentication.basename,
                         url: result.forkState.url,
                         reloadDocument: result.forkState.reloadDocument,
+                        roundTripSecret: result.forkState.roundTripSecret,
                     };
                 }
             }
@@ -542,16 +548,13 @@ export const enableTelemetryBasedOnUserSettings = ({ userSettings }: { userSetti
 const initEarlyAccess = ({
     userSettings,
     earlyAccessScope,
-    appName,
 }: {
-    appName: APP_NAMES;
     userSettings: UserSettings;
     earlyAccessScope: Feature<Environment> | undefined;
 }) => {
     const refresh = handleEarlyAccessDesynchronization({
         userSettings,
         earlyAccessScope,
-        appName,
     });
     if (refresh) {
         refresh();
@@ -561,6 +564,7 @@ const initEarlyAccess = ({
 
 export const postLoad = async (
     args: Parameters<typeof initEarlyAccess>[0] & {
+        appName: APP_NAMES;
         history: History;
         authentication: AuthenticationStore;
     }

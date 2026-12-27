@@ -8,6 +8,15 @@ import { Href } from '../Href/Href';
 import { Banner } from './Banner';
 
 describe('<Banner />', () => {
+    it('should keep the icon on the first line, or centre it with iconCentered', () => {
+        const { container, rerender } = render(<Banner>Message</Banner>);
+        expect(container.querySelector('.banner-icon')).toHaveClass('mt-0.5', 'mb-auto');
+
+        rerender(<Banner iconCentered>Message</Banner>);
+        expect(container.querySelector('.banner-icon')).toHaveClass('my-auto');
+        expect(container.querySelector('.banner-icon')).not.toHaveClass('mb-auto');
+    });
+
     it('should render with className banner and additional className', () => {
         const { container } = render(<Banner className="should-be-passed" />);
 
@@ -28,6 +37,21 @@ describe('<Banner />', () => {
         const strongElement = container.querySelector('strong');
         expect(strongElement).toBeInTheDocument();
         expect(strongElement).toHaveTextContent('Important');
+    });
+
+    it('renders lists in a content wrapper that accepts block elements', () => {
+        const { getByRole } = render(
+            <Banner contentWrapperClassName="banner-content">
+                <p>Check these settings:</p>
+                <ul>
+                    <li>Time zone</li>
+                </ul>
+            </Banner>
+        );
+
+        expect(getByRole('list').parentElement?.tagName).toBe('DIV');
+        expect(getByRole('list').parentElement).toHaveClass('banner-content');
+        expect(getByRole('listitem')).toHaveTextContent('Time zone');
     });
 
     it('should render element with text content Text', () => {

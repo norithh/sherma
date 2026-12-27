@@ -4,13 +4,25 @@ import type { ProtonThunkArguments } from '@proton/redux-shared-store-types/inte
 import { updateRole } from '@proton/shared/lib/api/members';
 import { MEMBER_ROLE } from '@proton/shared/lib/constants';
 import type { Api } from '@proton/shared/lib/interfaces/Api';
+import { GROUP_MEMBER_TYPE, type GroupMember } from '@proton/shared/lib/interfaces/GroupMember';
 import type { EnhancedMember, Member } from '@proton/shared/lib/interfaces/Member';
 import { MEMBER_ORG_KEY_STATE, MemberUnprivatizationState } from '@proton/shared/lib/interfaces/Member';
 import type { OrganizationRole, RoleAssignment } from '@proton/shared/lib/interfaces/OrganizationRole';
-import { PREDEFINED_ROLE_NAME, ROLE_SOURCE } from '@proton/shared/lib/interfaces/OrganizationRole';
+import {
+    PERMISSION_FLAGS,
+    PREDEFINED_ROLE_NAME,
+    ROLE_SOURCE,
+    ROLE_TYPE,
+} from '@proton/shared/lib/interfaces/OrganizationRole';
 
 import type { PromoteGlobalSSOPayload } from '../organizationKey/actions';
-import { assignMemberRoles, provideOrgKeyAccessToMember, resumeMemberRoleAssignment, setRole } from './actions';
+import {
+    assignMemberRoles,
+    provideOrgKeyAccessToGroupMembers,
+    provideOrgKeyAccessToMember,
+    resumeMemberRoleAssignment,
+    setRole,
+} from './actions';
 import { setMemberOwnerRole } from './editMember';
 import { getMember } from './getMember';
 import { deleteRequestUnprivatization, requestUnprivatization } from './unprivatizeActions';
@@ -46,6 +58,16 @@ vi.mock('../organizationRoles', async () => ({
     organizationRolesThunk: vi.fn(() => 'organizationRolesThunk'),
 }));
 
+vi.mock('../organizationRoleDetails', async () => ({
+    ...(await vi.importActual('../organizationRoleDetails')),
+    organizationRoleDetailsThunk: vi.fn(() => 'organizationRoleDetailsThunk'),
+}));
+
+vi.mock('../permissionCatalog', async () => ({
+    ...(await vi.importActual('../permissionCatalog')),
+    permissionCatalogThunk: vi.fn(() => 'permissionCatalogThunk'),
+}));
+
 vi.mock('../organizationKey', async () => ({
     ...(await vi.importActual('../organizationKey')),
     organizationKeyThunk: vi.fn(() => 'organizationKeyThunk'),
@@ -60,6 +82,7 @@ vi.mock('./index', async () => ({
 
 const ownerRole = {
     OrganizationRoleID: 'owner-role-id',
+    Type: ROLE_TYPE.PREDEFINED,
     Name: PREDEFINED_ROLE_NAME.OWNER,
 } as OrganizationRole;
 
@@ -113,7 +136,7 @@ describe('member role actions with a pending admin invitation', () => {
         })(dispatch as any, getState, extra);
 
         expect(result).toEqual({ changed: true });
-        expect(dispatch).toHaveBeenCalledTimes(2);
+        expect(dispatch).toHaveBeenCalledWith('updateMemberRoles');
         expect(dispatch).not.toHaveBeenCalledWith('organizationKeyThunk');
     });
 
@@ -196,11 +219,13 @@ describe('setRole for an SSO member who has not signed in', () => {
 describe('removing roles from a member with a pending admin request', () => {
     const userAdminRole = {
         OrganizationRoleID: 'user-admin-role-id',
+        Type: ROLE_TYPE.PREDEFINED,
         Name: PREDEFINED_ROLE_NAME.USER_ADMIN,
     } as OrganizationRole;
 
     const securityAdminRole = {
         OrganizationRoleID: 'security-admin-role-id',
+        Type: ROLE_TYPE.PREDEFINED,
         Name: PREDEFINED_ROLE_NAME.SECURITY_ADMIN,
     } as OrganizationRole;
 
@@ -289,6 +314,62 @@ describe('removing roles from a member with a pending admin request', () => {
         expect(deleteRequestUnprivatization).not.toHaveBeenCalled();
     });
 
+    describe('with CustomAdminRoles on', () => {
+        const helpdeskRole = {
+            OrganizationRoleID: 'helpdesk-role-id',
+            Type: ROLE_TYPE.CUSTOM,
+            Name: 'Helpdesk',
+        } as OrganizationRole;
+        const viewerRole = {
+            OrganizationRoleID: 'viewer-role-id',
+            Type: ROLE_TYPE.CUSTOM,
+            Name: 'Viewer',
+        } as OrganizationRole;
+        const flagExtra = {
+            unleashClient: { isEnabled: (flag: string) => flag === 'CustomAdminRoles' },
+        } as unknown as ProtonThunkArguments;
+
+        const flagDispatch: Mock = vi.fn(async (action: unknown) => {
+            if (typeof action === 'function') {
+                return action(flagDispatch, getState, flagExtra);
+            }
+            if (action === 'organizationRoleDetailsThunk') {
+                return [
+                    { Role: helpdeskRole, Permissions: ['account.user.update'] },
+                    { Role: viewerRole, Permissions: ['account.user.read'] },
+                ];
+            }
+            if (action === 'permissionCatalogThunk') {
+                return [
+                    { Permission: 'account.user.update', PermissionFlags: PERMISSION_FLAGS.REQUIRES_ORG_KEY },
+                    { Permission: 'account.user.read', PermissionFlags: 0 },
+                ];
+            }
+            return roleDispatch(action);
+        });
+
+        const runRemoval = (role: OrganizationRole) =>
+            assignMemberRoles({
+                member: pendingAdminMember,
+                currentRoles: [getRoleAssignment(role)],
+                desiredRoleIds: new Set(),
+                payload: null,
+                api,
+            })(flagDispatch as any, getState, flagExtra);
+
+        it('deletes the pending admin request before removing the last custom role requiring the org key', async () => {
+            await runRemoval(helpdeskRole);
+
+            expect(deleteRequestUnprivatization).toHaveBeenCalledWith({ member: pendingAdminMember, api });
+        });
+
+        it('keeps the pending admin request when the removed custom role does not require the org key', async () => {
+            await runRemoval(viewerRole);
+
+            expect(deleteRequestUnprivatization).not.toHaveBeenCalled();
+        });
+    });
+
     it('deletes the pending admin request once when the owner toggle removes the only role requiring the org key', async () => {
         const member = { ...pendingAdminMember, UserOrganizationRoles: [getRoleAssignment(ownerRole)] };
 
@@ -366,5 +447,47 @@ describe('setRole demoting an admin while the owner role is synced', () => {
         await runDemotion();
 
         expect(api).toHaveBeenCalledWith(updateRole(admin.ID, MEMBER_ROLE.ORGANIZATION_MEMBER));
+    });
+});
+
+describe('provideOrgKeyAccessToGroupMembers', () => {
+    const memberWith = (ID: string, Email: string) => ({ ID, Addresses: [{ Email }] }) as unknown as EnhancedMember;
+
+    it('promotes the internal members it finds and collects the errors', async () => {
+        const alice = memberWith('alice', 'alice@example.com');
+        const bob = memberWith('bob', 'bob@example.com');
+        const error = new Error('Failed');
+        const dispatch = vi
+            .fn()
+            .mockResolvedValueOnce([alice, bob])
+            .mockResolvedValueOnce(undefined)
+            .mockRejectedValueOnce(error);
+
+        const result = await provideOrgKeyAccessToGroupMembers({
+            groupMembers: [
+                { Email: 'alice@example.com', Type: GROUP_MEMBER_TYPE.INTERNAL },
+                { Email: 'guest@other.com', Type: GROUP_MEMBER_TYPE.EXTERNAL },
+                { Email: 'unknown@example.com', Type: GROUP_MEMBER_TYPE.INTERNAL },
+                { Email: 'bob@example.com', Type: GROUP_MEMBER_TYPE.INTERNAL },
+            ] as GroupMember[],
+            api: vi.fn() as unknown as Api,
+        })(dispatch, () => ({}) as any, {} as ProtonThunkArguments);
+
+        expect(result).toEqual({ cancelled: false, errors: [error] });
+        // The members list, then one promotion for each of Alice and Bob
+        expect(dispatch).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops when cancelled', async () => {
+        const dispatch = vi.fn().mockResolvedValueOnce([memberWith('alice', 'alice@example.com')]);
+
+        const result = await provideOrgKeyAccessToGroupMembers({
+            groupMembers: [{ Email: 'alice@example.com', Type: GROUP_MEMBER_TYPE.INTERNAL }] as GroupMember[],
+            api: vi.fn() as unknown as Api,
+            isCancelRequested: () => true,
+        })(dispatch, () => ({}) as any, {} as ProtonThunkArguments);
+
+        expect(result).toEqual({ cancelled: true, errors: [] });
+        expect(dispatch).toHaveBeenCalledTimes(1);
     });
 });

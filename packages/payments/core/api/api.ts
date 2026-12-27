@@ -2,7 +2,7 @@ import type { Api } from '@proton/shared/lib/interfaces/Api';
 import type { User } from '@proton/shared/lib/interfaces/User';
 import { PlanState } from '@proton/shared/lib/payments/plan/constants';
 import type { FreePlanDefault, SubscriptionPlan } from '@proton/shared/lib/payments/plan/interface';
-import type { Renew, SubscriptionPlatform } from '@proton/shared/lib/payments/subscription/constants';
+import type { Renew, SubscriptionPlatform, TrialType } from '@proton/shared/lib/payments/subscription/constants';
 import { isAdmin, isPaid } from '@proton/shared/lib/user/helpers';
 
 import { type BillingAddressExtended, getBillingAddressPayload } from '../billing-address/billing-address';
@@ -34,6 +34,7 @@ import type {
     V5PaymentToken,
     WrappedCryptoPayment,
 } from '../interface';
+import type { ButtonPaymentType } from '../payment-methods/registry';
 import { normalizePaymentMethodStatus } from '../payment-status';
 import { FREE_PLAN } from '../subscription/freePlans';
 import type { Subscription } from '../subscription/interface';
@@ -89,6 +90,7 @@ export type CheckSubscriptionData = {
     Codes?: string[];
     Offer?: string;
     IsTrial?: boolean;
+    TrialType?: TrialType.MailImport;
     /**
      * For taxes
      */
@@ -376,9 +378,11 @@ export type SubscribeV5Data = {
     Codes?: string[];
 };
 
-export type CreatePaymentIntentPaypalData = AmountAndCurrency & {
+export type IntentPaymentType = ButtonPaymentType | 'ideal' | PAYMENT_METHOD_TYPES.CHARGEBEE_SEPA_DIRECT_DEBIT;
+
+export type CreatePaymentIntentMethodData<T extends IntentPaymentType> = AmountAndCurrency & {
     Payment: {
-        Type: 'paypal';
+        Type: T;
     };
 };
 
@@ -395,38 +399,10 @@ export type CreatePaymentIntentSavedCardData = AmountAndCurrency & {
     PaymentMethodID: string;
 };
 
-export type CreatePaymentIntentDirectDebitData = AmountAndCurrency & {
-    Payment: {
-        Type: PAYMENT_METHOD_TYPES.CHARGEBEE_SEPA_DIRECT_DEBIT;
-    };
-};
-
-export type CreatePaymentIntentApplePayData = AmountAndCurrency & {
-    Payment: {
-        Type: PAYMENT_METHOD_TYPES.APPLE_PAY;
-    };
-};
-
-export type CreatePaymentIntentGooglePayData = AmountAndCurrency & {
-    Payment: {
-        Type: PAYMENT_METHOD_TYPES.GOOGLE_PAY;
-    };
-};
-
-export type CreatePaymentIntentIdealPayData = AmountAndCurrency & {
-    Payment: {
-        Type: 'ideal';
-    };
-};
-
 export type CreatePaymentIntentData =
-    | CreatePaymentIntentPaypalData
+    | CreatePaymentIntentMethodData<IntentPaymentType>
     | CreatePaymentIntentCardData
-    | CreatePaymentIntentSavedCardData
-    | CreatePaymentIntentDirectDebitData
-    | CreatePaymentIntentApplePayData
-    | CreatePaymentIntentGooglePayData
-    | CreatePaymentIntentIdealPayData;
+    | CreatePaymentIntentSavedCardData;
 
 export const createPaymentIntentV5 = (data: CreatePaymentIntentData) => ({
     url: `payments/v5/tokens`,

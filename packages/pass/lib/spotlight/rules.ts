@@ -222,8 +222,20 @@ export const createAccessTokensDiscoveryRule = () =>
         when: (previous) => !previous,
     });
 
+export const createExtensionInstallBarRule = () =>
+    createSpotlightRule({
+        message: SpotlightMessage.EXTENSION_INSTALL_BAR,
+        when: (previous) => !previous,
+    });
+
 export const createSshAgentInstructionsRules = () =>
     createSpotlightRule({
         message: SpotlightMessage.SSH_AGENT_INSTRUCTIONS,
+        when: (previous) => !previous,
+    });
+
+export const createNativeAutofillDiscoveryRule = () =>
+    createSpotlightRule({
+        message: SpotlightMessage.NATIVE_AUTOFILL_DISCOVERY,
         when: (previous) => !previous,
     });

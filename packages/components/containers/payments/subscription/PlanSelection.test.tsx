@@ -112,8 +112,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -122,63 +122,6 @@ describe('useAccessiblePlans', () => {
     it('should render duo plan', () => {
         mockUseFlag.mockImplementation((flag: string) => {
             if (flag === 'DuoPlan') {
-                return true;
-            }
-            return false;
-        });
-
-        const plans = getLongTestPlans();
-
-        const props: AccessiblePlansHookProps = {
-            selectedProductPlans: {
-                b2c: PLANS.MAIL,
-                b2b: PLANS.MAIL_PRO,
-                family: PLANS.FAMILY,
-            },
-            subscription: FREE_SUBSCRIPTION,
-            plans,
-            currency: 'USD',
-            app: APPS.PROTONMAIL,
-            paymentStatus: {
-                CountryCode: 'CH',
-                VendorStates: {} as any,
-            },
-            user: buildUser({ Currency: 'CHF' }),
-            audience: Audience.B2C,
-            multiSubscriptionContext: buildMultiSubscriptionContextFromSubscription(FREE_SUBSCRIPTION),
-        };
-
-        const { result } = renderHook(() => useAccessiblePlans(props));
-
-        expect(result.current).toMatchObject({
-            enabledProductB2CPlans: [
-                getPlanByName(plans, PLANS.MAIL, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.VPN2024, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.DRIVE, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.PASS, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.LUMO, 'USD', undefined, false),
-            ],
-            IndividualPlans: [
-                getPlanByName(plans, PLANS.MAIL, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.BUNDLE, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.DUO, 'USD', undefined, false),
-            ],
-            FamilyPlans: [
-                getPlanByName(plans, PLANS.DUO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.FAMILY, 'USD', undefined, false),
-            ],
-            B2BPlans: [
-                getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
-            ],
-            isVpnSettingsApp: false,
-        });
-    });
-
-    it('should render new B2B plans when NewProtonBusinessBundlePlans flag is enabled', () => {
-        mockUseFlag.mockImplementation((flag: string) => {
-            if (flag === 'NewProtonBusinessBundlePlans') {
                 return true;
             }
             return false;
@@ -278,8 +221,8 @@ describe('useAccessiblePlans', () => {
             FamilyPlans: [getPlanByName(plans, PLANS.DUO, 'BRL'), getPlanByName(plans, PLANS.FAMILY, 'BRL')],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD'),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD'),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD'),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD'),
             ],
             isVpnSettingsApp: false,
         });
@@ -333,8 +276,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -388,8 +331,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -450,8 +393,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -506,8 +449,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -562,8 +505,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -614,8 +557,8 @@ describe('useAccessiblePlans', () => {
             ],
             B2BPlans: [
                 getPlanByName(plans, PLANS.MAIL_PRO, 'USD', undefined, false),
-                getPlanByName(plans, PLANS.MAIL_BUSINESS, 'USD', undefined, false),
                 getPlanByName(plans, PLANS.BUNDLE_PRO_2024, 'USD', undefined, false),
+                getPlanByName(plans, PLANS.BUNDLE_BIZ_2025, 'USD', undefined, false),
             ],
             isVpnSettingsApp: false,
         });
@@ -1001,11 +944,20 @@ describe('useAccessiblePlans in the Lumo app', () => {
             });
         });
 
-        it.each([
-            ['Lumo Plus', buildLumoSubscription(PLANS.LUMO)],
-            ['Mail Plus with the Lumo addon', buildSubscription({ [PLANS.MAIL]: 1, [ADDON_NAMES.LUMO_MAIL]: 1 })],
-        ])('shows a %s subscriber only Ultra for individuals', (_, subscription) => {
-            expect(getPlanNamesByTab(getPaidProps(subscription)).individuals).toEqual([PLANS.LUMO_ULTRA]);
+        it('shows a Lumo Plus subscriber only Ultra for individuals', () => {
+            expect(getPlanNamesByTab(getPaidProps(buildLumoSubscription(PLANS.LUMO))).individuals).toEqual([
+                PLANS.LUMO_ULTRA,
+            ]);
+        });
+
+        it('shows a Mail Plus with the Lumo addon subscriber no Lumo tier, since a Lumo plan cannot be bought next to the addon', () => {
+            const subscription = buildSubscription({ [PLANS.MAIL]: 1, [ADDON_NAMES.LUMO_MAIL]: 1 });
+
+            expect(getPlanNamesByTab(getPaidProps(subscription))).toEqual({
+                individuals: [],
+                family: familyPlans,
+                business: businessPlans,
+            });
         });
 
         it.each([
@@ -1196,19 +1148,19 @@ describe('useAccessiblePlans next to several subscriptions', () => {
     const webMailPlus = buildSubscription(PLANS.MAIL);
     const webLumoPlus = buildLumoSubscription(PLANS.LUMO);
 
-    const getPlanNames = (lumoMultiSubscriptions: boolean) => {
+    const getPlanNames = (lumoMultiSubscriptions: boolean, subscriptions = [webMailPlus, webLumoPlus]) => {
         mockUseFlag.mockImplementation((flag: string) => flag === 'DuoPlan');
 
         const props: AccessiblePlansHookProps = {
             selectedProductPlans: { b2c: PLANS.MAIL, b2b: PLANS.MAIL_PRO, family: PLANS.FAMILY },
-            subscription: webMailPlus,
+            subscription: subscriptions[0],
             plans,
             currency: 'USD',
             app: APPS.PROTONMAIL,
             paymentStatus: { CountryCode: 'CH', VendorStates: {} as any },
             user: buildUser({ Currency: 'USD' }),
             audience: Audience.B2C,
-            multiSubscriptionContext: buildMultiSubscriptionContext([webMailPlus, webLumoPlus], lumoMultiSubscriptions),
+            multiSubscriptionContext: buildMultiSubscriptionContext(subscriptions, lumoMultiSubscriptions),
         };
 
         const { result } = renderHook(() => useAccessiblePlans(props));
@@ -1232,6 +1184,35 @@ describe('useAccessiblePlans next to several subscriptions', () => {
 
         expect(individual).toEqual([PLANS.MAIL, PLANS.BUNDLE, PLANS.DUO]);
         expect(family).toEqual([PLANS.DUO, PLANS.FAMILY]);
+    });
+
+    it.each([
+        { holder: 'Family', planName: PLANS.FAMILY },
+        { holder: 'Visionary', planName: PLANS.VISIONARY },
+        { holder: 'Duo', planName: PLANS.DUO },
+        { holder: 'VPN + Pass', planName: PLANS.VPN_PASS_BUNDLE },
+    ] as const)('offers Duo to a $holder subscriber, with the flag off and on', ({ planName }) => {
+        const subscriptions = [buildLumoSubscription(planName, { ID: planName })];
+        const expected = {
+            individual: [PLANS.MAIL, PLANS.BUNDLE, PLANS.DUO],
+            family: [PLANS.DUO, PLANS.FAMILY],
+        };
+
+        expect(getPlanNames(false, subscriptions)).toEqual(expected);
+        expect(getPlanNames(true, subscriptions)).toEqual(expected);
+    });
+
+    it('offers Duo next to web Lumo Plus and web VPN + Pass only with the flag off, where checkout accepts it', () => {
+        const subscriptions = [
+            buildLumoSubscription(PLANS.LUMO, { ID: PLANS.LUMO }),
+            buildLumoSubscription(PLANS.VPN_PASS_BUNDLE, { ID: PLANS.VPN_PASS_BUNDLE }),
+        ];
+
+        expect(getPlanNames(false, subscriptions)).toEqual({
+            individual: [PLANS.MAIL, PLANS.BUNDLE, PLANS.DUO],
+            family: [PLANS.DUO, PLANS.FAMILY],
+        });
+        expect(getPlanNames(true, subscriptions)).toEqual({ individual: [PLANS.VPN2024, PLANS.BUNDLE], family: [] });
     });
 });
 

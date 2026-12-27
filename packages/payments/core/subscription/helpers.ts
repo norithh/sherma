@@ -39,6 +39,9 @@ import {
     VPN_PASS_PROMOTION_COUPONS,
 } from '../constants';
 import { isRegionalCurrency } from '../currencies';
+import { getEntitlementsPerPlan } from '../entitlements/entitlement-grants';
+import { EntitlementName } from '../entitlements/entitlement-names';
+import { hasGrantedEntitlement } from '../entitlements/helpers';
 import type { EntitlementCatalog } from '../entitlements/interface';
 import type { Currency, FeatureLimitKey, FreeSubscription, PlanIDs } from '../interface';
 import { getSupportedAddons, hasAddonFromPlanIDs, isAddonType } from '../plan/addons';
@@ -46,7 +49,7 @@ import { getPlansLimit, getPlansQuantity } from '../plan/feature-limits';
 import { getTrialInfoForSingleSubscription } from '../trials';
 import { isFreeSubscription } from '../type-guards';
 import { FREE_PLAN } from './freePlans';
-import { getSubscriptionsArray, hasLumoMobileSubscription, isManagedExternally } from './helpers/external-management';
+import { getSubscriptionsArray, isManagedExternally } from './helpers/external-management';
 import { getPlanIDs, isSubscriptionUnchanged } from './helpers/plan-ids';
 import { isUpcomingSubscriptionUnpaid } from './helpers/upcoming-term';
 import type { MaybeFreeSubscription, Subscription, SubscriptionEstimation } from './interface';
@@ -55,7 +58,6 @@ import type { MaybeFreeSubscription, Subscription, SubscriptionEstimation } from
 export type { MaybeFreeSubscription } from '../subscription/interface';
 export {
     getSubscriptionsArray,
-    hasLumoMobileSubscription,
     hasNoExternallyManagedLumoSubscription,
     isManagedExternally,
 } from './helpers/external-management';
@@ -146,56 +148,6 @@ export function getSubscriptionPlanTitles(user: UserModel, subscriptions: Subscr
     return [...new Set(planTitles)];
 }
 
-const blackFriday2025Discounts: Set<string> = new Set([
-    COUPON_CODES.BLACK_FRIDAY_2025,
-    COUPON_CODES.BLACK_FRIDAY_2025_MONTH,
-    COUPON_CODES.BLACK_FRIDAY_2025_BUNDLE,
-    COUPON_CODES.BLACK_FRIDAY_2025_LIGHTNING,
-    COUPON_CODES.BLACK_FRIDAY_2025_LUMOADDON,
-    COUPON_CODES.BLACK_FRIDAY_2025_LUMOADDON_OMNI,
-    COUPON_CODES.BLACK_FRIDAY_2025_DEALPD,
-    COUPON_CODES.BLACK_FRIDAY_2025_DEALVM,
-    COUPON_CODES.BLACK_FRIDAY_2025_TWOYEAR,
-
-    COUPON_CODES.BLACK_FRIDAY_2025_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_TWOYEAR_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_MONTH_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_BUNDLE_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_LUMOADDON_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_LIGHTNING_CS,
-    COUPON_CODES.BLACK_FRIDAY_2025_LUMOADDON_PROMO_CS,
-]);
-export const getHas2025OfferCoupon = (coupon: string | undefined | null): boolean => {
-    if (!coupon) {
-        return false;
-    }
-    return blackFriday2025Discounts.has(coupon?.toUpperCase());
-};
-
-export const BLACK_FRIDAY_2026_COUPONS: COUPON_CODES[] = [
-    COUPON_CODES.BLACK_FRIDAY_2026_NEW,
-    COUPON_CODES.BLACK_FRIDAY_2026_BUNDLE,
-    COUPON_CODES.BLACK_FRIDAY_2026_PARTNERS,
-    COUPON_CODES.BLACK_FRIDAY_2026_BUSINESS,
-    COUPON_CODES.BLACK_FRIDAY_2026_TRIAL,
-
-    COUPON_CODES.BLACK_FRIDAY_2026_NEW_CS,
-    COUPON_CODES.BLACK_FRIDAY_2026_BUNDLE_CS,
-    COUPON_CODES.BLACK_FRIDAY_2026_PARTNERS_CS,
-    COUPON_CODES.BLACK_FRIDAY_2026_BUSINESS_CS,
-    COUPON_CODES.BLACK_FRIDAY_2026_TRIAL_CS,
-];
-
-const blackFriday2026Discounts: Set<string> = new Set(BLACK_FRIDAY_2026_COUPONS);
-
-export function hasBlackFriday2026Coupon(subscription: MaybeFreeSubscription): boolean {
-    const coupon = subscription?.CouponCode;
-    if (!coupon) {
-        return false;
-    }
-    return blackFriday2026Discounts.has(coupon.toUpperCase());
-}
-
 export const hasMigrationDiscount = (subscription: MaybeFreeSubscription) => {
     return subscription?.CouponCode?.startsWith('MIGRATION');
 };
@@ -235,36 +187,8 @@ export const getUpgradedPlan = (subscription: MaybeFreeSubscription, app: Produc
     return PLANS.BUNDLE;
 };
 
-export const getCanAccessFamilyPlans = (subscription: MaybeFreeSubscription) => {
-    return !hasLumoMobileSubscription(subscription);
-};
-
-const getCanAccessDuoPlanCondition: Set<PLANS | ADDON_NAMES> = new Set([
-    PLANS.MAIL,
-    PLANS.DRIVE,
-    PLANS.DRIVE_1TB,
-    PLANS.PASS,
-    PLANS.PASS_FAMILY,
-    PLANS.VPN,
-    PLANS.VPN2024,
-    PLANS.LUMO_BASIC,
-    PLANS.LUMO,
-    PLANS.LUMO_ULTRA,
-    PLANS.BUNDLE,
-    PLANS.MAIL_PRO,
-    PLANS.VISIONARY,
-    PLANS.MAIL_BUSINESS,
-    PLANS.BUNDLE_PRO,
-    PLANS.BUNDLE_PRO_2024,
-]);
-
-export const getCanSubscriptionAccessDuoPlan = (subscription: MaybeFreeSubscription) => {
-    if (hasLumoMobileSubscription(subscription)) {
-        return false;
-    }
-
-    return hasFree(subscription) || subscription?.Plans?.some(({ Name }) => getCanAccessDuoPlanCondition.has(Name));
-};
+export const canStartSelfServeTrial = (entitlementCatalog: EntitlementCatalog | undefined, planIDs: PlanIDs) =>
+    !hasGrantedEntitlement(getEntitlementsPerPlan(entitlementCatalog, planIDs), EntitlementName.LumoCredits);
 
 /**
  * @param downgradeIsTrial - if true, then downgrading from 24/12 months to 1 month is allowed to be a trial
@@ -636,6 +560,7 @@ export function getSoonestEndingSubscription(
 const vpnInvalidPlansForCouponMap: Map<COUPON_CODES, PLANS[]> = new Map([
     [COUPON_CODES.VPNPASSINTRO2026, [PLANS.VPN2024]],
     [COUPON_CODES.VPN_INTRO_2025, [PLANS.VPN_PASS_BUNDLE]],
+    [COUPON_CODES.VPNINTRO449349, [PLANS.VPN_PASS_BUNDLE]],
 ]);
 
 const getVpnAutoCoupon = ({ coupon, planIDs, cycle }: Parameters<typeof getAutoCoupon>[0]) => {
@@ -650,7 +575,7 @@ const getVpnAutoCoupon = ({ coupon, planIDs, cycle }: Parameters<typeof getAutoC
     const planAndCycleMatchVPN2024 =
         [PLANS.VPN2024].some((plan) => planIDs?.[plan]) && [CYCLE.YEARLY, CYCLE.TWO_YEARS].includes(cycle as any);
     if (planAndCycleMatchVPN2024) {
-        return COUPON_CODES.VPN_INTRO_2025;
+        return COUPON_CODES.VPNINTRO449349;
     }
 
     const planAndCycleMatchVPNPassBundle =
@@ -687,6 +612,28 @@ export const getAutoCoupon = ({
     }
 
     return coupon || undefined;
+};
+
+export const getFallbackCoupon = ({
+    Coupon,
+    Gift,
+    OfferName,
+    requestData,
+}: Pick<SubscriptionEstimation, 'Coupon' | 'Gift' | 'OfferName' | 'requestData'>): string | undefined => {
+    const requestedCodes = requestData.Codes ?? [];
+    const requestedCouponWasRefused =
+        requestedCodes.length > 0 && !Coupon && !Gift && !OfferName && !requestData.IsTrial;
+    if (!requestedCouponWasRefused) {
+        return;
+    }
+
+    const defaultCoupon = getAutoCoupon({
+        planIDs: requestData.Plans,
+        cycle: requestData.Cycle,
+        currency: requestData.Currency,
+    });
+    const otherCodeWasRequested = requestedCodes.some((code) => code !== defaultCoupon);
+    return defaultCoupon && otherCodeWasRequested ? defaultCoupon : undefined;
 };
 
 export function notHigherThanAvailableOnBackend(planIDs: PlanIDs, plansMap: PlansMap, cycle: CYCLE): CYCLE {

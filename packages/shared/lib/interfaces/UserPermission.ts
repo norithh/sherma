@@ -11,6 +11,7 @@ const FE_PERMISSION_ONLY = [
     'pass.policy.read',
     'pass.report.read',
     'payment.billing.update',
+    'account.role.read',
 ] as const;
 
 // These permissions was added to BE, do not modify this unless you also update it on BE
@@ -19,6 +20,7 @@ export const PERMISSIONS = [
     'account.user.read',
     'account.user.update',
     'account.user.delete',
+    'account.user.approve_password_reset',
     'account.group.create',
     'account.group.read',
     'account.group.update',

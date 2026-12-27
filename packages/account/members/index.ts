@@ -30,14 +30,10 @@ import type { AddressesState } from '../addresses';
 import { addressesThunk } from '../addresses';
 import { bootstrapEvent } from '../bootstrap/action';
 import { serverEvent } from '../eventLoop';
-import {
-    getGroupSourcedRoleIds,
-    getUserSourcedRoleIds,
-    isOrgKeyRequired,
-    isOwnerRoleSyncEnabled,
-} from '../organizationRoles/helpers';
+import { type OrgKeyRolesState, getRolesRequireOrgKey } from '../organizationRoles/actions';
+import { getGroupSourcedRoleIds, getUserSourcedRoleIds } from '../organizationRoles/helpers';
 import type { UserState } from '../user';
-import { type UserPermissionsState, hasLegacyAdminAccess, userPermissionsThunk } from '../userPermissions';
+import { type UserPermissionsState, userPermissionsThunk } from '../userPermissions';
 import { getMember } from './getMember';
 
 const name = 'members' as const;
@@ -110,8 +106,7 @@ export const canFetchMembers = async (
     dispatch: ThunkDispatch<MembersState, ProtonThunkArguments, UnknownAction>
 ): Promise<boolean> => {
     const userPermission = await dispatch(userPermissionsThunk());
-    // `hasLegacyAdminAccess` needed to not break impersonation when the FF is off. Remove together with the flag.
-    return !!userPermission.permissions?.['account.user.read'] || hasLegacyAdminAccess(userPermission);
+    return userPermission.canReadMembers;
 };
 
 const getMemberFromState = (state: ModelState<EnhancedMember[]>, target: Member) => {
@@ -527,10 +522,6 @@ export const getMemberRoles = ({
     const map = getTemporaryRolePromiseMap();
 
     return async (dispatch, getState, extra) => {
-        const isAdminRoleEnabled = extra.unleashClient?.isEnabled('AdminRoleMVP') ?? false;
-        if (!isAdminRoleEnabled) {
-            return [];
-        }
         const member = getMemberFromState(selectMembers(getState()), targetMember);
         if (!member) {
             return [];
@@ -591,10 +582,6 @@ export const getMemberRolesBatch = ({
     members: Member[];
 }): ThunkAction<Promise<void>, MembersState, ProtonThunkArguments, UnknownAction> => {
     return async (dispatch, getState, extra) => {
-        const isAdminRoleEnabled = extra.unleashClient?.isEnabled('AdminRoleMVP') ?? false;
-        if (!isAdminRoleEnabled) {
-            return;
-        }
         // One pass over the list: this runs for every member, again on every change to the list.
         const roleStateByID = new Map(selectMembers(getState()).value?.map((member) => [member.ID, member.roleState]));
         const targets = members.filter((member) => {
@@ -635,13 +622,13 @@ export const updateMemberRoleByIds = ({
     currentRoleIds: Set<string>;
     desiredRoleIds: Set<string>;
     api: Api;
-}): ThunkAction<Promise<RoleAssignmentsResult>, MembersState, ProtonThunkArguments, UnknownAction> => {
-    return async (dispatch, _getState, extra) => {
-        const isEnabled =
-            isOwnerRoleSyncEnabled(extra.unleashClient) || (extra.unleashClient?.isEnabled('AdminRoleMVP') ?? false);
-        if (!isEnabled) {
-            return { roleAssignments: [], changed: false };
-        }
+}): ThunkAction<
+    Promise<RoleAssignmentsResult>,
+    MembersState & OrgKeyRolesState,
+    ProtonThunkArguments,
+    UnknownAction
+> => {
+    return async (dispatch) => {
         const add = [...desiredRoleIds].filter((id) => !currentRoleIds.has(id));
         const remove = [...currentRoleIds].filter((id) => !desiredRoleIds.has(id));
 
@@ -660,7 +647,10 @@ export const updateMemberRoleByIds = ({
             })
         );
 
-        const desiredRolesRequireOrgKey = RoleAssignments.some(({ Role }) => isOrgKeyRequired(Role));
+        // The roles are saved: if unsure, refresh anyway
+        const desiredRolesRequireOrgKey = await dispatch(
+            getRolesRequireOrgKey(RoleAssignments.map(({ Role }) => Role))
+        ).catch(() => false);
         if (remove.length > 0 && !desiredRolesRequireOrgKey) {
             // The API demotes the member when its last org key role is removed
             // Refresh the roles already before next event loop, but fail gracefully
@@ -683,7 +673,12 @@ export const updateMemberRoles = ({
     currentRoles: RoleAssignment[];
     desiredRoleIds: Set<string>;
     api: Api;
-}): ThunkAction<Promise<RoleAssignmentsResult>, MembersState, ProtonThunkArguments, UnknownAction> => {
+}): ThunkAction<
+    Promise<RoleAssignmentsResult>,
+    MembersState & OrgKeyRolesState,
+    ProtonThunkArguments,
+    UnknownAction
+> => {
     return async (dispatch) => {
         const currentRoleIds = getUserSourcedRoleIds(currentRoles);
         const groupSourcedRoleIds = getGroupSourcedRoleIds(currentRoles);

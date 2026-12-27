@@ -8,6 +8,7 @@ const tsxLanguageOptions = { parserOptions: { lang: 'tsx' as const } };
 const appFile = '/repo/applications/account/src/app/Thing.ts';
 const appComponentFile = '/repo/applications/account/src/app/Thing.tsx';
 const driveAppFile = '/repo/applications/drive/src/app/Thing.ts';
+const chartsFile = '/repo/packages/charts/src/charts/Thing.tsx';
 
 const somePackagePath = { name: 'some-package', message: 'Use other-package instead.' };
 const oldHelperPath = { name: 'old-helpers', importNames: ['oldHelper'], message: 'Use newHelper.' };
@@ -109,6 +110,32 @@ ruleTester.run('restricted-imports: case sensitive patterns', rule, {
     ],
 });
 
+const legacyAlertImport = `import Alert from '@proton/components/components/alert/Alert';`;
+const alertRollout = [{ rollout: ['deprecated-alert'] }];
+
+ruleTester.run('restricted-imports: deprecated Alert rollout', rule, {
+    valid: [
+        { code: legacyAlertImport, filename: appFile },
+        { code: `import { Banner } from '@proton/atoms/Banner/Banner';`, filename: appFile, options: alertRollout },
+    ],
+    invalid: [
+        {
+            code: legacyAlertImport,
+            filename: appFile,
+            options: alertRollout,
+            errors: [
+                {
+                    messageId: 'path',
+                    data: {
+                        importSource: '@proton/components/components/alert/Alert',
+                        customMessage: ' Use Banner from @proton/atoms/Banner/Banner instead.',
+                    },
+                },
+            ],
+        },
+    ],
+});
+
 ruleTester.run('restricted-imports: base restrictions', rule, {
     valid: [
         { code: `import { Button } from '@proton/atoms/Button/Button';`, filename: appFile },
@@ -119,6 +146,9 @@ ruleTester.run('restricted-imports: base restrictions', rule, {
         { code: `import { getSilentApi } from '@proton/shared/lib/api/helpers/customConfig';`, filename: appFile },
         { code: `import type { DebouncedFunc } from 'lodash';`, filename: appFile },
         { code: `import debounce from 'lodash/debounce';`, filename: appFile },
+        { code: `import { Chart } from 'chart.js';`, filename: chartsFile },
+        { code: `import { Bar } from 'react-chartjs-2';`, filename: chartsFile },
+        { code: `import { Sparkline } from '@proton/charts/Sparkline';`, filename: appFile },
     ],
     invalid: [
         {
@@ -198,6 +228,22 @@ ruleTester.run('restricted-imports: base restrictions', rule, {
                 },
             ],
         },
+        ...['chart.js', 'chart.js/auto', 'chartjs-adapter-date-fns', 'react-chartjs-2', 'recharts'].map(
+            (importSource) => ({
+                code: `import thing from '${importSource}';`,
+                filename: appFile,
+                errors: [
+                    {
+                        messageId: 'patterns' as const,
+                        data: {
+                            importSource,
+                            customMessage:
+                                ' Draw graphs with a component from `@proton/charts`, or add the one you need there.',
+                        },
+                    },
+                ],
+            })
+        ),
     ],
 });
 

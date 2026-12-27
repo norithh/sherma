@@ -27,7 +27,7 @@ const appsByProduct = {
 } satisfies Record<Exclude<ProtonAppId, 'Authenticator'>, APP_NAMES>;
 
 /** The apps the available apps can list */
-export type AvailableAppName = (typeof appsByProduct)[keyof typeof appsByProduct];
+export type AvailableAppName = (typeof appsByProduct)[keyof typeof appsByProduct] | typeof APPS.PROTONTRANSLATE;
 
 /** The tier of the plan an app comes with, which the explore apps list shows under it */
 export type PlanTier = 'Plus' | 'Essentials' | 'Professional' | 'Family';
@@ -46,10 +46,16 @@ interface AvailableAppsResponse {
 const getAppForProduct = (product: string) =>
     (appsByProduct as { [key in ProtonAppId]?: AvailableAppName })[product as ProtonAppId];
 
-/** Leaving out products this client doesn't know an app for */
+/** Leaving out products this client doesn't know an app for. Translate comes with Lumo, on its tier */
 export const getAvailableAppsFromResponse = (apps: AvailableAppsResponse['Apps']): AvailableApp[] =>
-    apps.flatMap(({ Product: product, Tier: tier }) => {
+    apps.flatMap(({ Product: product, Tier: tier }): AvailableApp[] => {
         const app = getAppForProduct(product);
+        if (app === APPS.PROTONLUMO) {
+            return [
+                { app, tier },
+                { app: APPS.PROTONTRANSLATE, tier },
+            ];
+        }
         return app ? [{ app, tier }] : [];
     });
 
@@ -67,12 +73,24 @@ export const queryAvailableAppsWithTiers = async (
     options: Parameters<typeof queryAvailableProducts>[0]
 ): Promise<AvailableApp[]> => getAvailableAppsFromResponse(await queryAvailableProducts(options));
 
+/**
+ * Translate comes with Lumo: neither @protontech/proton-apps nor the API lists it. It goes after Meet, or after Lumo
+ * when Meet isn't listed.
+ */
+const withTranslate = (apps: AvailableAppName[]): AvailableAppName[] => {
+    if (!apps.includes(APPS.PROTONLUMO)) {
+        return apps;
+    }
+    const after = apps.includes(APPS.PROTONMEET) ? APPS.PROTONMEET : APPS.PROTONLUMO;
+    return apps.flatMap((app) => (app === after ? [app, APPS.PROTONTRANSLATE] : [app]));
+};
+
 /** The apps the session's user can switch to, in app switcher order. Silent, so callers decide what a failure means */
 export const queryAvailableApps = async (
     options: Parameters<typeof queryAvailableProducts>[0]
 ): Promise<APP_NAMES[]> => {
     const products = (await queryAvailableProducts(options)).map(({ Product: product }) => product);
-    return getAppSwitcherApps(products).flatMap(({ id }) => getAppForProduct(id) ?? []);
+    return withTranslate(getAppSwitcherApps(products).flatMap(({ id }) => getAppForProduct(id) ?? []));
 };
 
 /**
@@ -82,3 +100,6 @@ export const queryAvailableApps = async (
 export const unauthenticatedApps: AvailableAppName[] = APP_SWITCHER_APPS.flatMap(
     ({ id }) => getAppForProduct(id) ?? []
 );
+
+/** The apps the signed-out app switcher lists */
+export const unauthenticatedSwitcherApps = withTranslate(unauthenticatedApps);

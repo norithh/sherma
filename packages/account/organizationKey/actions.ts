@@ -50,7 +50,7 @@ import {
     getReEncryptedPublicMemberTokensPayloadLegacy,
     getReEncryptedPublicMemberTokensPayloadV2,
 } from '@proton/shared/lib/keys/organizationKeys';
-import { validateOrganizationKey } from '@proton/shared/lib/organization/helper';
+import { OrganizationKeyError, validateOrganizationKey } from '@proton/shared/lib/organization/helper';
 import isTruthy from '@proton/utils/isTruthy';
 import noop from '@proton/utils/noop';
 
@@ -68,6 +68,7 @@ import { getMemberAddresses, membersThunk } from '../members';
 import { unprivatizeSelfForMsp } from '../members/unprivatizeActions';
 import { type OrganizationState, organizationActions, organizationThunk } from '../organization';
 import type { OrganizationRolesState } from '../organizationRoles';
+import { OwnerRoleLockReason } from '../organizationRoles/helpers';
 import type { SubscriptionState } from '../subscription';
 import { userKeysThunk } from '../userKeys';
 import type { RoleChangeClassification } from './classifyRoleChange';
@@ -76,27 +77,15 @@ import { selectOrganizationKeyInfo } from './selectors';
 
 const keyGenConfig = KEYGEN_CONFIGS[KEYGEN_TYPES.CURVE25519];
 
-/** The signed-in admin can't use the organization key, an expected state that the message explains to them. */
-class OrganizationKeyError extends Error {
-    name = 'OrganizationKeyError';
-
-    trace = false;
-
-    constructor(message: string) {
-        super(message);
-        Object.setPrototypeOf(this, OrganizationKeyError.prototype);
-    }
-}
-
-/** Throws an {@link OrganizationKeyError} unless the signed-in admin can use the organization key, once it has loaded. */
-export const assertCanUseOrganizationKey = (): ThunkAction<
-    Promise<void>,
+/** The decrypted organization key. Throws an {@link OrganizationKeyError} unless the signed-in admin can use it. */
+export const getUsableOrganizationKeyThunk = (): ThunkAction<
+    Promise<Extract<CachedOrganizationKey, { privateKey: PrivateKeyReference }>>,
     OrganizationKeyState & OrganizationState & AddressesState,
     ProtonThunkArguments,
     UnknownAction
 > => {
     return async (dispatch, getState) => {
-        await Promise.all([
+        const [, organizationKey] = await Promise.all([
             dispatch(organizationThunk()),
             dispatch(organizationKeyThunk()),
             dispatch(addressesThunk()),
@@ -105,6 +94,11 @@ export const assertCanUseOrganizationKey = (): ThunkAction<
         if (error) {
             throw new OrganizationKeyError(error);
         }
+        // Only a decrypted key passes validateOrganizationKey
+        if (!organizationKey?.privateKey) {
+            throw new Error('Missing organization key');
+        }
+        return organizationKey;
     };
 };
 
@@ -132,6 +126,11 @@ export const getEditOwnRolesText = () => {
     return c('user_modal').t`You can't change your own roles. Ask another admin to change them.`;
 };
 
+export const getSignedInAsUserOwnerRoleText = () => {
+    return c('user_modal')
+        .t`You can't change the Organization Admin role while signed in as another user. Sign in to your own account to change it.`;
+};
+
 export const getNextSignInForAdminText = () => {
     return c('user_modal').t`This user gets administrator rights the next time they sign in.`;
 };
@@ -139,12 +138,15 @@ export const getNextSignInForAdminText = () => {
 export const getRolesTabBanner = ({
     showUpgrade,
     pendingInvitation,
-    isEditingSelf = false,
+    ownerRoleLockReason,
+    isSignedInAsUser = false,
     requiresSignInForAdmin = false,
 }: {
     showUpgrade: boolean;
     pendingInvitation: boolean;
-    isEditingSelf?: boolean;
+    ownerRoleLockReason?: OwnerRoleLockReason;
+    /** An admin signed in as a member doesn't load the organization key */
+    isSignedInAsUser?: boolean;
     requiresSignInForAdmin?: boolean;
 }): string | undefined => {
     if (showUpgrade) {
@@ -153,8 +155,12 @@ export const getRolesTabBanner = ({
     if (pendingInvitation) {
         return getAssignRolesInvitationText();
     }
-    if (isEditingSelf) {
+    if (ownerRoleLockReason === OwnerRoleLockReason.EditingSelf) {
         return getEditOwnRolesText();
+    }
+    // An admin can also lack the organization key in their own session, which this text doesn't explain
+    if (ownerRoleLockReason === OwnerRoleLockReason.NoOrgKey && isSignedInAsUser) {
+        return getSignedInAsUserOwnerRoleText();
     }
     if (requiresSignInForAdmin) {
         return getNextSignInForAdminText();

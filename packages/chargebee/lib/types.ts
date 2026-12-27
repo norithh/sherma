@@ -6,7 +6,8 @@ export interface ChargebeeInstanceConfiguration {
     domain?: string;
 }
 
-export type CardFormRenderMode = 'one-line' | 'two-line';
+/** `expanded` renders the number, the expiry and the CVC as three separate fields with a label each. */
+export type CardFormRenderMode = 'one-line' | 'two-line' | 'expanded';
 
 const translationKeys = [
     'cardNumberPlaceholder',
@@ -15,8 +16,11 @@ const translationKeys = [
     'invalidCardNumberMessage',
     'invalidCardExpiryMessage',
     'invalidCardCvcMessage',
+    'cardNumberLabel',
+    'cardExpiryLabel',
+    'cardCvcLabel',
 ] as const;
-export const translationKeysSet = new Set(translationKeys);
+export const translationKeysSet = new Set<(typeof translationKeys)[number]>(translationKeys);
 export type Translations = Record<(typeof translationKeys)[number], string>;
 
 type SharedConfig = {
@@ -30,8 +34,10 @@ export type CbCardConfig = {
     translations: Translations;
 } & SharedConfig;
 
-export type CbPaypalConfig = {
-    paymentMethodType: 'paypal';
+export type ChargebeeButtonType = 'paypal' | 'apple-pay' | 'google-pay' | 'ideal';
+
+export type CbButtonConfig<T extends ChargebeeButtonType = ChargebeeButtonType> = {
+    paymentMethodType: T;
 } & SharedConfig;
 
 export type CbSavedCardConfig = {
@@ -42,26 +48,9 @@ export type CbDirectDebitConfig = {
     paymentMethodType: 'direct-debit';
 } & SharedConfig;
 
-export type CbApplePayConfig = {
-    paymentMethodType: 'apple-pay';
-} & SharedConfig;
+export type CbIframeConfig = CbCardConfig | CbSavedCardConfig | CbDirectDebitConfig | CbButtonConfig;
 
-export type CbGooglePayConfig = {
-    paymentMethodType: 'google-pay';
-} & SharedConfig;
-
-export type CbIdealConfig = {
-    paymentMethodType: 'ideal';
-} & SharedConfig;
-
-export type CbIframeConfig =
-    | CbCardConfig
-    | CbPaypalConfig
-    | CbSavedCardConfig
-    | CbDirectDebitConfig
-    | CbApplePayConfig
-    | CbGooglePayConfig
-    | CbIdealConfig;
+export type ChargebeeIframeType = CbIframeConfig['paymentMethodType'];
 
 export type PaymentIntent = {
     id: string;
@@ -114,23 +103,6 @@ export type ChargebeeSubmitEventResponse = {
     authorizedPaymentIntent: AuthorizedPaymentIntent;
 };
 
-export interface SetPaypalPaymentIntentPayload {
-    paymentIntent: PaymentIntent;
-}
-
-export const paypalAuthorizedMessageType = 'paypal-authorized';
-export type PaypalAuthorizedPayload = {
-    paymentIntent: AuthorizedPaymentIntent;
-};
-
-export type PaypalAuthorizedMessage = {
-    type: typeof paypalAuthorizedMessageType;
-} & MessageBusResponseSuccess<PaypalAuthorizedPayload>;
-
-export function isPaypalAuthorizedMessage(obj: any): obj is PaypalAuthorizedMessage {
-    return obj && obj.type === paypalAuthorizedMessageType;
-}
-
 export type MessageBusResponseSuccess<T> = {
     status: 'success';
     data: T;
@@ -147,6 +119,28 @@ export function isMessageBusResponseFailure(obj: any): obj is MessageBusResponse
 }
 
 export type MessageBusResponse<T> = MessageBusResponseSuccess<T> | MessageBusResponseFailure;
+
+export type ChargebeeButtonEvent = 'authorized' | 'failed' | 'clicked' | 'cancelled';
+
+export const getButtonMessageType = <T extends ChargebeeButtonType, E extends ChargebeeButtonEvent>(
+    type: T,
+    event: E
+) => `${type}-${event}` as const;
+
+/** What a host listener receives for each button event. */
+export type ChargebeeButtonEventPayloads = {
+    authorized: { paymentIntent: AuthorizedPaymentIntent };
+    failed: any;
+    clicked: void;
+    cancelled: void;
+};
+
+export const getSetPaymentIntentMessageType = <T extends ChargebeeButtonType>(type: T) =>
+    `set-${type}-payment-intent` as const;
+
+export type SetButtonPaymentIntentPayload<T extends ChargebeeButtonType = ChargebeeButtonType> = T extends 'ideal'
+    ? SetIdealPaymentIntentPayload
+    : { paymentIntent: PaymentIntent };
 
 export type CbIframeResponseStatus = 'success' | 'failure';
 
@@ -228,30 +222,6 @@ export function isSavedCardVerificationFailureMessage(obj: any): obj is SavedCar
     return obj && obj.type === 'chargebee-verify-saved-card-response' && obj.status === 'failure';
 }
 
-export const paypalFailedMessageType = 'paypal-failed';
-export type PaypalFailedMessage = MessageBusResponseFailure & {
-    type: typeof paypalFailedMessageType;
-};
-export function isPaypalFailedMessage(obj: any): obj is PaypalFailedMessage {
-    return obj && obj.type === paypalFailedMessageType;
-}
-
-export const paypalClickedMessageType = 'paypal-clicked';
-export type PaypalClickedMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof paypalClickedMessageType;
-};
-export function isPaypalClickedMessage(obj: any): obj is PaypalClickedMessage {
-    return obj && obj.type === paypalClickedMessageType;
-}
-
-export const paypalCancelledMessageType = 'paypal-cancelled';
-export type PaypalCancelledMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof paypalCancelledMessageType;
-};
-export function isPaypalCancelledMessage(obj: any): obj is PaypalCancelledMessage {
-    return obj && obj.type === paypalCancelledMessageType;
-}
-
 export const unhandledError = 'chargebee-unhandled-error';
 export type UnhandledErrorMessage = MessageBusResponseFailure & {
     type: typeof unhandledError;
@@ -290,47 +260,6 @@ export interface ChargebeeSubmitDirectDebitEventPayload {
     bankAccount: DirectDebitBankAccount;
 }
 
-export const applePayAuthorizedMessageType = 'apple-pay-authorized';
-export type ApplePayAuthorizedPayload = {
-    paymentIntent: AuthorizedPaymentIntent;
-};
-
-export type ApplePayAuthorizedMessage = {
-    type: typeof applePayAuthorizedMessageType;
-} & MessageBusResponseSuccess<ApplePayAuthorizedPayload>;
-
-export function isApplePayAuthorizedMessage(obj: any): obj is ApplePayAuthorizedMessage {
-    return obj && obj.type === applePayAuthorizedMessageType;
-}
-
-export const applePayFailedMessageType = 'apple-pay-failed';
-export type ApplePayFailedMessage = MessageBusResponseFailure & {
-    type: typeof applePayFailedMessageType;
-};
-export function isApplePayFailedMessage(obj: any): obj is ApplePayFailedMessage {
-    return obj && obj.type === applePayFailedMessageType;
-}
-
-export type SetApplePayPaymentIntentPayload = {
-    paymentIntent: PaymentIntent;
-};
-
-export const applePayClickedMessageType = 'apple-pay-clicked';
-export type ApplePayClickedMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof applePayClickedMessageType;
-};
-export function isApplePayClickedMessage(obj: any): obj is ApplePayClickedMessage {
-    return obj && obj.type === applePayClickedMessageType;
-}
-
-export const applePayCancelledMessageType = 'apple-pay-cancelled';
-export type ApplePayCancelledMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof applePayCancelledMessageType;
-};
-export function isApplePayCancelledMessage(obj: any): obj is ApplePayCancelledMessage {
-    return obj && obj.type === applePayCancelledMessageType;
-}
-
 export type ApplePayAvailability = {
     // To remove when ApplePayCapabilities is no more in use
     canMakePaymentsWithActiveCard: boolean;
@@ -338,47 +267,6 @@ export type ApplePayAvailability = {
 };
 
 export type ApplePayAvailabilityResponse = MessageBusResponseSuccess<ApplePayAvailability>;
-
-export const googlePayAuthorizedMessageType = 'google-pay-authorized';
-export type GooglePayAuthorizedPayload = {
-    paymentIntent: AuthorizedPaymentIntent;
-};
-
-export type GooglePayAuthorizedMessage = {
-    type: typeof googlePayAuthorizedMessageType;
-} & MessageBusResponseSuccess<GooglePayAuthorizedPayload>;
-
-export function isGooglePayAuthorizedMessage(obj: any): obj is GooglePayAuthorizedMessage {
-    return obj && obj.type === googlePayAuthorizedMessageType;
-}
-
-export const googlePayFailedMessageType = 'google-pay-failed';
-export type GooglePayFailedMessage = MessageBusResponseFailure & {
-    type: typeof googlePayFailedMessageType;
-};
-export function isGooglePayFailedMessage(obj: any): obj is GooglePayFailedMessage {
-    return obj && obj.type === googlePayFailedMessageType;
-}
-
-export type SetGooglePayPaymentIntentPayload = {
-    paymentIntent: PaymentIntent;
-};
-
-export const googlePayClickedMessageType = 'google-pay-clicked';
-export type GooglePayClickedMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof googlePayClickedMessageType;
-};
-export function isGooglePayClickedMessage(obj: any): obj is GooglePayClickedMessage {
-    return obj && obj.type === googlePayClickedMessageType;
-}
-
-export const googlePayCancelledMessageType = 'google-pay-cancelled';
-export type GooglePayCancelledMessage = MessageBusResponseSuccess<{}> & {
-    type: typeof googlePayCancelledMessageType;
-};
-export function isGooglePayCancelledMessage(obj: any): obj is GooglePayCancelledMessage {
-    return obj && obj.type === googlePayCancelledMessageType;
-}
 
 export type SetIdealPaymentIntentPayload = {
     paymentIntent: PaymentIntent;
@@ -391,48 +279,24 @@ export type IdealAuthorizedPayload = {
     paymentIntent: AuthorizedPaymentIntent;
 };
 
-export type IdealAuthorizedMessage = {
-    type: typeof idealAuthorizedMessageType;
-} & MessageBusResponseSuccess<IdealAuthorizedPayload>;
-
-export function isIdealAuthorizedMessage(obj: any): obj is IdealAuthorizedMessage {
-    return obj && obj.type === idealAuthorizedMessageType;
-}
-
 export const idealFailedMessageType = 'ideal-failed';
 export type IdealFailedMessage = MessageBusResponseFailure & {
     type: typeof idealFailedMessageType;
 };
-export function isIdealFailedMessage(obj: any): obj is IdealFailedMessage {
-    return obj && obj.type === idealFailedMessageType;
-}
 
 export const idealClickedMessageType = 'ideal-clicked';
 export type IdealClickedMessage = MessageBusResponseSuccess<{}> & {
     type: typeof idealClickedMessageType;
 };
-export function isIdealClickedMessage(obj: any): obj is IdealClickedMessage {
-    return obj && obj.type === idealClickedMessageType;
-}
 
 export const idealCancelledMessageType = 'ideal-cancelled';
 export type IdealCancelledMessage = MessageBusResponseSuccess<{}> & {
     type: typeof idealCancelledMessageType;
 };
-export function isIdealCancelledMessage(obj: any): obj is IdealCancelledMessage {
-    return obj && obj.type === idealCancelledMessageType;
-}
 
 /**
- * Generic bus for redirect-based alternative payment methods (iDEAL, KakaoPay, …). Every method
- * emits the same four events and tags them with `method`, so the host dispatches on the tag
- * instead of gaining a new event quadruple per method.
- *
- * A new method widens `ApmMethod` and calls `MessageBus.sendApm*Message` with its tag — it does
- * not get, or need, `send<Method>*Message` wrappers of its own. Those exist only for iDEAL,
- * which predates this bus and so has to keep emitting its legacy `ideal-*` events alongside the
- * generic ones. That legacy pair goes away once every host has been on the generic listener for
- * a full release.
+ * iDEAL also emits these `apm-*` copies of its `ideal-*` events. Hosts listen to `${iframeType}-*`,
+ * so nothing reads `apm-*`; a new method uses the `${type}-*` events, not this bus.
  */
 export type ApmMethod = 'ideal';
 

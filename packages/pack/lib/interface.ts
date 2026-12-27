@@ -1,7 +1,10 @@
 import type { ProtonConfig } from '@proton/shared/lib/interfaces/config';
 
+export type VersionScheme = 'legacy' | 'semver';
+
 export interface ProtonPackOptions {
     version: string;
+    versionScheme: VersionScheme;
     api: string;
     apiProxy: boolean;
     sso: string;
@@ -19,9 +22,8 @@ export interface ProtonPackOptions {
     overlayWarnings: boolean;
     overlayErrors: boolean;
     overlayRuntimeErrors: boolean;
-    noLogicalScss: boolean;
+    convertLogicalCss: boolean;
     analyze: boolean;
-    optimizeAssets: boolean;
     handleSupportAndErrors: boolean;
     benchmarkBuild: boolean;
     prependAsyncCss: boolean;
@@ -74,7 +76,6 @@ export interface WebpackOptions {
     overlayRuntimeErrors: boolean;
     noLogicalScss: boolean;
     analyze: boolean;
-    optimizeAssets: boolean;
     handleSupportAndErrors: boolean;
     appData: AppData;
     buildData: BuildData;
@@ -90,4 +91,10 @@ export interface AppConfig {
     sentryDesktop?: string;
     clientType?: number;
     clientSecret?: string;
+}
+
+export interface JsLoaderOptions {
+    browserslist?: string;
+    isProduction?: boolean;
+    hasReactRefresh?: boolean;
 }

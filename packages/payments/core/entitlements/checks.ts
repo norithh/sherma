@@ -45,6 +45,12 @@ export const entitlementChecksForSelection = {
 
     isMultiUserOrB2B: (r) => r.hasEntitlement(EntitlementName.MultiUser) || r.hasEntitlement(EntitlementName.Business),
 
+    /**
+     * The admin Console is for business plans and the consumer plans with full members (Duo, Family, Pass Family,
+     * Visionary). `multi-user` would also let in single-user consumer plans such as `meet2026`.
+     */
+    hasAdminConsole: (r) => r.hasEntitlement(EntitlementName.Business) || r.hasEntitlement(EntitlementName.FullMembers),
+
     hasVpn: (r) => r.hasEntitlement(EntitlementName.FlagsVpn),
 
     hasSentinel: (r) => r.hasEntitlement(EntitlementName.Sentinel),
@@ -55,6 +61,8 @@ export const entitlementChecksForSelection = {
 
     isMultiUserWithLumoApi: (r) =>
         r.hasEntitlement(EntitlementName.MultiUser) && r.hasEntitlement(EntitlementName.LumoApi),
+
+    isLumoApiB2B: (r) => r.hasMatchingSubscription({ includes: [EntitlementName.Business, EntitlementName.LumoApi] }),
 
     hasLumoCredits: (r) => r.hasEntitlement(EntitlementName.LumoCredits),
 
@@ -111,6 +119,12 @@ export const entitlementChecksForSelection = {
      */
     hasOrgMailboxMigration: (r) =>
         r.hasMatchingSubscription({ includes: [EntitlementName.Business, EntitlementName.FlagsInbox] }),
+
+    /** B2B onboarding is available to business subscriptions that include Mail. */
+    hasB2BOnboarding: (r) =>
+        r.hasMatchingSubscription({ includes: [EntitlementName.Business, EntitlementName.FlagsInbox] }),
+
+    isMailB2B: (r) => r.hasMatchingSubscription({ includes: [EntitlementName.Business, EntitlementName.FlagsInbox] }),
 
     isMailB2C: (r) =>
         r.hasMatchingSubscription({ includes: [EntitlementName.FlagsInbox], excludes: [EntitlementName.Business] }),

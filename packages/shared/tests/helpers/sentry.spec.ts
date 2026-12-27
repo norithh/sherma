@@ -14,7 +14,13 @@ vi.mock('@sentry/browser', () => ({
     startInactiveSpan: vi.fn(),
 }));
 
-const { isProduction, redactSensitiveString, default: initSentry } = await import('../../lib/helpers/sentry');
+const {
+    isProduction,
+    redactSensitiveString,
+    getSentryTunnelOptions,
+    setSentryEnabled,
+    default: initSentry,
+} = await import('../../lib/helpers/sentry');
 const { init } = await import('@sentry/browser');
 
 describe('isProduction', () => {
@@ -141,6 +147,169 @@ describe('sentry beforeSend', () => {
         expect(result?.breadcrumbs?.[0].message).toEqual(
             'https://drive.proton.me/api/core/v4/keys/all?Email=[Filtered]&InternalOnly=[Filtered]'
         );
+    });
+
+    describe('DOM breadcrumbs built from the element', () => {
+        const getBeforeBreadcrumb = () => {
+            getBeforeSend();
+            const options = vi.mocked(init).mock.calls.at(-1)?.[0];
+            if (!options?.beforeBreadcrumb) {
+                throw new Error('beforeBreadcrumb was not registered');
+            }
+            return (event: unknown, category = 'ui.click') =>
+                options.beforeBreadcrumb!({ category, message: 'original' }, { event } as any)?.message;
+        };
+
+        afterEach(() => {
+            document.body.innerHTML = '';
+        });
+
+        const el = (tag: string, attributes: Record<string, string> = {}, ...children: Element[]) => {
+            const element = document.createElement(tag);
+            for (const [name, value] of Object.entries(attributes)) {
+                element.setAttribute(name, value);
+            }
+            element.append(...children);
+            return element;
+        };
+
+        it('masks a value holding a quote, a bracket and the element separator', () => {
+            const button = document.createElement('button');
+            button.className = 'item-a11y-activator';
+            button.setAttribute('aria-label', 'Q4 "plan"] > notes.txt');
+            button.setAttribute('type', 'button');
+            expect(getBeforeBreadcrumb()({ target: button })).toEqual(
+                'button.item-a11y-activator[aria-label="[Filtered]"][type="button"]'
+            );
+        });
+
+        it('masks a value holding the next attribute selector', () => {
+            const button = document.createElement('button');
+            button.setAttribute('aria-label', 'a"][type="x');
+            button.setAttribute('title', 'b"][name="secret');
+            expect(getBeforeBreadcrumb()({ target: button })).toEqual(
+                'button[aria-label="[Filtered]"][title="[Filtered]"]'
+            );
+        });
+
+        it('builds a normal row click with its ancestors, id and classes', () => {
+            const img = el('img', { alt: 'pic' });
+            el(
+                'div',
+                {},
+                el('div', { id: 'l', class: 'a' }, el('button', { class: 'act', 'aria-label': 'Device: Jane' }, img))
+            );
+            expect(getBeforeBreadcrumb()({ target: img })).toEqual(
+                'div > div#l.a > button.act[aria-label="[Filtered]"] > img[alt="[Filtered]"]'
+            );
+        });
+
+        it('stops at five elements and at html', () => {
+            document.body.innerHTML = '<div><div><div><div><div><span id="s"></span></div></div></div></div></div>';
+            const span = document.getElementById('s')!;
+            expect(getBeforeBreadcrumb()({ target: span })).toEqual('div > div > div > div > span#s');
+            document.body.innerHTML = '';
+            expect(getBeforeBreadcrumb()({ target: document.body })).toEqual('body');
+            expect(getBeforeBreadcrumb()({ target: document.documentElement })).toEqual('');
+        });
+
+        it('drops ancestors past 80 characters', () => {
+            const button = el('button', { class: 'y'.repeat(30), 'aria-label': 'n' });
+            el('div', {}, el('div', { class: 'x'.repeat(60) }, button));
+            expect(getBeforeBreadcrumb()({ target: button })).toEqual(
+                `button.${'y'.repeat(30)}[aria-label="[Filtered]"]`
+            );
+        });
+
+        it('accepts the element itself instead of an event', () => {
+            const button = document.createElement('button');
+            button.setAttribute('aria-label', 'secret');
+            expect(getBeforeBreadcrumb()(button)).toEqual('button[aria-label="[Filtered]"]');
+        });
+
+        it('fails closed when the target is not an element', () => {
+            const beforeBreadcrumb = getBeforeBreadcrumb();
+            expect(beforeBreadcrumb({ target: window })).toEqual('<unknown>');
+            expect(beforeBreadcrumb(undefined)).toEqual('<unknown>');
+            expect(beforeBreadcrumb({ target: null })).toEqual('<unknown>');
+        });
+
+        it('fails closed when reading the element throws', () => {
+            const target = {
+                tagName: 'BUTTON',
+                getAttribute: () => {
+                    throw new Error('boom');
+                },
+            };
+            expect(getBeforeBreadcrumb()({ target })).toEqual('<unknown>');
+        });
+
+        it('leaves other breadcrumb categories alone', () => {
+            const button = document.createElement('button');
+            expect(getBeforeBreadcrumb()({ target: button }, 'console')).toEqual('original');
+        });
+    });
+
+    describe('DOM breadcrumbs', () => {
+        const redactUiMessage = (message: string, category = 'ui.click') => {
+            const beforeSend = getBeforeSend();
+            const event = { breadcrumbs: [{ category, message }] } as unknown as ErrorEvent;
+            return beforeSend(event)?.breadcrumbs?.[0].message;
+        };
+
+        it('filters the aria-label of a Drive row activator', () => {
+            expect(
+                redactUiMessage(
+                    'div.file-browser-list-item > button.item-a11y-activator[aria-label="Device: Jane\'s MacBook"][type="button"]'
+                )
+            ).toEqual(
+                'div.file-browser-list-item > button.item-a11y-activator[aria-label="[Filtered]"][type="button"]'
+            );
+        });
+
+        it('filters aria-label, name, title and alt on any element and keeps type', () => {
+            expect(
+                redactUiMessage(
+                    'span[title="tax-return.pdf"] > img.thumb[alt="holiday.jpg"] > input[type="checkbox"][name="Jane Doe"]'
+                )
+            ).toEqual(
+                'span[title="[Filtered]"] > img.thumb[alt="[Filtered]"] > input[type="checkbox"][name="[Filtered]"]'
+            );
+        });
+
+        it('filters every attribute of the same element', () => {
+            expect(redactUiMessage('a[aria-label="Open report.pdf"][name="x"][title="report.pdf"][alt="y"]')).toEqual(
+                'a[aria-label="[Filtered]"][name="[Filtered]"][title="[Filtered]"][alt="[Filtered]"]'
+            );
+        });
+
+        it('filters a value holding quotes and brackets followed by the next attribute', () => {
+            expect(redactUiMessage('button[aria-label="a"] b"]["x > y.txt"][type="button"]')).toEqual(
+                'button[aria-label="[Filtered]"][type="button"]'
+            );
+        });
+
+        it('filters an unterminated value to the end of the message (defensive)', () => {
+            expect(redactUiMessage('div > button[aria-label="Folder: Private st')).toEqual(
+                'div > button[aria-label="[Filtered]"]'
+            );
+        });
+
+        it('filters other ui categories such as ui.input', () => {
+            expect(redactUiMessage('input.field[name="jane"][title="Jane"]', 'ui.input')).toEqual(
+                'input.field[name="[Filtered]"][title="[Filtered]"]'
+            );
+        });
+
+        it('leaves selectors without user-data attributes unchanged', () => {
+            expect(redactUiMessage('div.main > button#submit.button[type="submit"]')).toEqual(
+                'div.main > button#submit.button[type="submit"]'
+            );
+        });
+
+        it('does not touch attribute-like text in other categories', () => {
+            expect(redactUiMessage('[title="kept"]', 'console')).toEqual('[title="kept"]');
+        });
     });
 
     it('redacts a URL-encoded password from exception messages', () => {
@@ -454,5 +623,52 @@ describe('redactSensitiveString()', () => {
         expect(redactSensitiveString('div#root > button.toolbar-button', { redactFragment: false })).toBe(
             'div#root > button.toolbar-button'
         );
+    });
+});
+
+describe('getSentryTunnelOptions()', () => {
+    const projectDSN = 'https://key111@sentry/111';
+    const config = { SENTRY_DSN: 'https://key@sentry/62', APP_NAME: APPS.PROTONDOCS } as ProtonConfig;
+    const sentryConfig = { host: 'docs.proton.me', release: '1.0.0', environment: 'proton.me' };
+
+    afterEach(() => {
+        setSentryEnabled(true);
+    });
+
+    it("sends the project's events through the tunnel on the app's host, in the app's environment", () => {
+        expect(getSentryTunnelOptions(config, projectDSN, sentryConfig)).toMatchObject({
+            dsn: 'https://key111@docs.proton.me/api/core/v4/reports/sentry/111',
+            environment: 'proton.me',
+        });
+    });
+
+    it("is undefined where the app's own client sends nothing", () => {
+        expect(getSentryTunnelOptions({ ...config, SENTRY_DSN: '' }, projectDSN, sentryConfig)).toBeUndefined();
+        expect(getSentryTunnelOptions(config, projectDSN, { ...sentryConfig, host: 'localhost:8080' })).toBeUndefined();
+    });
+
+    it("follows the user's crash reports setting", () => {
+        const options = getSentryTunnelOptions(config, projectDSN, sentryConfig);
+
+        expect(options?.enabled()).toBe(true);
+        setSentryEnabled(false);
+        expect(options?.enabled()).toBe(false);
+    });
+
+    it("redacts as the app's own client does", () => {
+        const options = getSentryTunnelOptions(config, projectDSN, sentryConfig);
+        const event = {
+            type: undefined,
+            message: 'Failed for name@example.com',
+            exception: { values: [{ value: 'Failed on https://docs.proton.me/urls/ABC#secret' }] },
+            contexts: { sdk: { steps: ['+10ms status connected', 'https://x.test/?token=secret'] } },
+        } as ErrorEvent;
+
+        expect(options?.beforeSend(event, {})).toEqual({
+            type: undefined,
+            message: 'Failed for [Filtered]',
+            exception: { values: [{ value: 'Failed on https://docs.proton.me/urls/ABC#[Filtered]' }] },
+            contexts: { sdk: { steps: ['+10ms status connected', 'https://x.test/?token=[Filtered]'] } },
+        });
     });
 });

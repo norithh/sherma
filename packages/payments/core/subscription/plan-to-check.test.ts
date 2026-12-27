@@ -1,3 +1,5 @@
+import { TrialType } from '@proton/shared/lib/payments/subscription/constants';
+
 import { DEFAULT_TAX_BILLING_ADDRESS } from '../billing-address/billing-address';
 import { CYCLE, PLANS } from '../constants';
 import { getPlanToCheck, getSubscriptionDataFromPlanToCheck } from './plan-to-check';
@@ -35,7 +37,7 @@ describe('getPlanToCheck with an offer', () => {
             offer: 'SPRING',
         });
 
-        expect(result.coupon).toBe('VPNINTROPRICE2025');
+        expect(result.coupon).toBe('VPNINTRO449349');
         expect(result.offer).toBe('SPRING');
     });
 });
@@ -74,8 +76,27 @@ describe('getSubscriptionDataFromPlanToCheck', () => {
             'BillingAddress',
             'ValidateBillingAddress',
             'IsTrial',
+            'TrialType',
             'VatId',
         ]);
         expect(data.Codes).toEqual(['COUPON']);
+    });
+
+    it('sends the trial type of the checked trial offer', () => {
+        const data = getSubscriptionDataFromPlanToCheck({
+            ...base,
+            trial: true,
+            trialType: TrialType.MailImport,
+        });
+
+        expect(data.IsTrial).toBe(true);
+        expect(data.TrialType).toBe(TrialType.MailImport);
+    });
+
+    it('defaults the trial type to the B2B trial when only IsTrial is set', () => {
+        const data = getSubscriptionDataFromPlanToCheck({ ...base, trial: true });
+
+        expect(data.IsTrial).toBe(true);
+        expect(data.TrialType).toBeUndefined();
     });
 });

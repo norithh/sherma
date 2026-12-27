@@ -16,10 +16,12 @@ import type { APP_NAMES } from '../../constants';
 import { APPS, SSO_PATHS } from '../../constants';
 import { withAuthHeaders, withUIDHeaders } from '../../fetch/headers';
 import { replaceUrl } from '../../helpers/browser';
+import { assignUrl } from '../../helpers/location';
 import type { Api } from '../../interfaces/Api';
 import type { User } from '../../interfaces/User';
 import type { SessionSource } from '../SessionInterface';
 import { getUser } from '../getUser';
+import { appendReturnUrlParams } from '../returnUrl';
 import { getForkDecryptedBlob } from './blob';
 import {
     ExtraSessionForkSearchParameters,
@@ -49,6 +51,7 @@ export const requestFork = ({
     payloadType,
     payloadVersion = 3,
     extra,
+    navigation = 'replace',
 }: {
     fromApp: APP_NAMES;
     localID?: number;
@@ -57,12 +60,21 @@ export const requestFork = ({
     payloadType?: 'offline';
     payloadVersion?: ForkPayloadVersion;
     extra?: ExtraSessionForkData;
+    /**
+     * `push` when the user clicked to leave a page that doesn't send them to account by itself, so that Back returns
+     * to it. `replace` otherwise: Back to a page that redirects when it loads would only send the user here again.
+     */
+    navigation?: 'push' | 'replace';
 }) => {
     const searchParams = new URLSearchParams();
     searchParams.append(ForkSearchParameters.App, fromApp);
 
     const state = crypto.getRandomValues(new Uint8Array(32)).toBase64({ alphabet: 'base64url', omitPadding: true });
-    searchParams.append(ForkSearchParameters.State, state);
+    // The secret is not saved with the fork state, it only comes back with the login redirect
+    searchParams.append(
+        ForkSearchParameters.State,
+        extra?.roundTripSecret ? `${state}.${extra.roundTripSecret}` : state
+    );
     searchParams.append(ForkSearchParameters.Version, `${ForkVersion}`);
     if (localID !== undefined) {
         searchParams.append(ForkSearchParameters.LocalID, `${localID}`);
@@ -97,6 +109,16 @@ export const requestFork = ({
     if (extra?.email) {
         searchParams.append(ExtraSessionForkSearchParameters.Email, `${extra.email}`);
     }
+    if (extra?.plan) {
+        searchParams.append(ForkSearchParameters.Plan, extra.plan);
+        if (extra.cycle) {
+            searchParams.append(ForkSearchParameters.Cycle, `${extra.cycle}`);
+        }
+    }
+
+    if (extra?.forkEntryPath) {
+        appendReturnUrlParams(searchParams, { url: extra.forkEntryPath });
+    }
 
     setForkStateData(state, {
         url: getCurrentUrl({ forkType, fromApp }),
@@ -104,7 +126,8 @@ export const requestFork = ({
         reloadDocument: extra?.reloadDocument,
     });
 
-    return replaceUrl(getAppHref(`${SSO_PATHS.AUTHORIZE}?${searchParams.toString()}`, APPS.PROTONACCOUNT));
+    const url = getAppHref(`${SSO_PATHS.AUTHORIZE}?${searchParams.toString()}`, APPS.PROTONACCOUNT);
+    return navigation === 'push' ? assignUrl(url) : replaceUrl(url);
 };
 
 const maybeResumeForkedSession = async ({

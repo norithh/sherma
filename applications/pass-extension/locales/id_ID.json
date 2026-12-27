@@ -658,6 +658,9 @@
       "Set access level": [
         "Tentukan tingkat akses"
       ],
+      "Set expiration time": [
+        "Tentukan waktu kedaluwarsa"
+      ],
       "Set extra password": [
         "Tetapkan kata sandi tambahan"
       ],
@@ -1102,9 +1105,6 @@
       ],
       "Expiration must be between 1 hour and 1 year": [
         "Masa kedaluwarsa harus antara 1 jam dan 1 tahun"
-      ],
-      "Failed loading group members": [
-        "Gagal memuat anggota grup"
       ],
       "Failed removing the invite.": [
         "Gagal menghapus undangan."
@@ -2040,9 +2040,6 @@
       ],
       "Expires in": [
         "Kedaluwarsa dalam"
-      ],
-      "Expires in ${ remainingTime }": [
-        "Kedaluwarsa dalam ${ remainingTime }"
       ],
       "Expires on ${ formattedDate }": [
         "Kedaluwarsa pada ${ formattedDate }"
@@ -4013,6 +4010,9 @@
       "Tier/Status": [
         "Tingkatan/Status"
       ],
+      "Time": [
+        "Waktu"
+      ],
       "Title": [
         "Judul"
       ],
@@ -4669,6 +4669,28 @@
         "Terang"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } j"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5 j"
+      ],
+      "${ minutes } min": [
+        "${ minutes } mnt"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } jam"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5 jam"
+      ],
+      "${ minutes } minute": [
+        "${ minutes } menit"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "Alamat ${ BRAND_NAME }"
@@ -5080,9 +5102,6 @@
       ],
       "Select the default domain for aliases": [
         "Pilih domain bawaan untuk alias"
-      ],
-      "Set access level": [
-        "Atur tingkat akses"
       ],
       "Set extra password": [
         "Tetapkan kata sandi tambahan"

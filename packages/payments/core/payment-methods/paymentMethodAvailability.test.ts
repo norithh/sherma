@@ -5,15 +5,9 @@ import { UNPAID_STATE } from '@proton/shared/lib/interfaces/User';
 import { buildUser } from '@proton/shared/testing/buildUser';
 
 import { buildSubscription } from '../../testing/buildSubscription';
-import {
-    getMinApplePayAmount,
-    getMinBitcoinAmount,
-    getMinGooglePayAmount,
-    getMinPaypalAmountChargebee,
-} from '../amount-limits';
+import { getMinBitcoinAmount, getMinPaypalAmountChargebee } from '../amount-limits';
 import {
     Autopay,
-    COUPON_CODES,
     CYCLE,
     DEFAULT_PAYMENT_VENDOR_STATES,
     FREE_SUBSCRIPTION,
@@ -28,7 +22,9 @@ import type {
     PlainPaymentMethodType,
     SavedPaymentMethod,
 } from '../interface';
-import type { PaymentMethodsContext } from './paymentMethodAvailability';
+import type { PaymentMethodsContext } from './context';
+import { getMinApplePayAmount } from './methods/applePay';
+import { getMinGooglePayAmount } from './methods/googlePay';
 import { getNewMethods, getUsedMethods, isMethodTypeEnabled } from './paymentMethodAvailability';
 
 const TEST_CURRENCY = 'EUR' as const;
@@ -1054,7 +1050,7 @@ describe('Apple Pay', () => {
         expect(getNewMethods(methods).some((method) => method.type === PAYMENT_METHOD_TYPES.APPLE_PAY)).toBe(true);
     });
 
-    it.each(['credit', 'add-card', 'add-paypal'] as PaymentMethodFlow[])(
+    it.each(['add-card', 'add-paypal'] as PaymentMethodFlow[])(
         'should not display Apple Pay for disallowed flow %s',
         (flow) => {
             const methods = buildContext({
@@ -1910,6 +1906,7 @@ describe('availability per flow', () => {
             'signup-vpn',
             'subscription',
             'invoice',
+            'credit',
         ],
         [PAYMENT_METHOD_TYPES.GOOGLE_PAY]: [
             'signup',
@@ -1921,6 +1918,7 @@ describe('availability per flow', () => {
             'signup-vpn',
             'subscription',
             'invoice',
+            'credit',
         ],
     };
 
@@ -1960,6 +1958,16 @@ describe('minimum amounts per currency', () => {
             expect(hasNewMethod(type, { ...permissive, currency, amount: minAmount })).toBe(true);
             expect(hasNewMethod(type, { ...permissive, currency, amount: minAmount - 1 })).toBe(false);
         });
+    });
+
+    it.each([
+        [PAYMENT_METHOD_TYPES.CHARGEBEE_BITCOIN, 499],
+        [PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL, 100],
+        [PAYMENT_METHOD_TYPES.APPLE_PAY, 100],
+        [PAYMENT_METHOD_TYPES.GOOGLE_PAY, 100],
+    ] as [PlainPaymentMethodType, number][])('%s starts at %s USD cents', (type, minAmount) => {
+        expect(hasNewMethod(type, { ...permissive, currency: 'USD', amount: minAmount })).toBe(true);
+        expect(hasNewMethod(type, { ...permissive, currency: 'USD', amount: minAmount - 1 })).toBe(false);
     });
 
     it('should ignore the PayPal minimum for the invoice flow', () => {
@@ -2109,26 +2117,8 @@ describe('SEPA audience gating', () => {
     );
 });
 
-describe('Black Friday 2025 coupon', () => {
-    const gatedTypes: PlainPaymentMethodType[] = [
-        PAYMENT_METHOD_TYPES.CASH,
-        PAYMENT_METHOD_TYPES.CHARGEBEE_SEPA_DIRECT_DEBIT,
-    ];
-
-    it.each(gatedTypes)('should disable %s', (type) => {
-        expect(hasNewMethod(type, { ...permissive, coupon: COUPON_CODES.BLACK_FRIDAY_2025 })).toBe(false);
-    });
-
-    it('should be matched case insensitively', () => {
-        expect(
-            hasNewMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_SEPA_DIRECT_DEBIT, {
-                ...permissive,
-                coupon: COUPON_CODES.BLACK_FRIDAY_2025.toLowerCase(),
-            })
-        ).toBe(false);
-    });
-
-    it('should not disable SEPA for a regular coupon', () => {
+describe('SEPA Direct Debit coupons', () => {
+    it('should stay available with a coupon', () => {
         expect(
             hasNewMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_SEPA_DIRECT_DEBIT, {
                 ...permissive,
@@ -2136,19 +2126,10 @@ describe('Black Friday 2025 coupon', () => {
             })
         ).toBe(true);
     });
-
-    it('should not disable bitcoin', () => {
-        expect(
-            hasNewMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_BITCOIN, {
-                ...permissive,
-                coupon: COUPON_CODES.BLACK_FRIDAY_2025,
-            })
-        ).toBe(true);
-    });
 });
 
 describe('Cash coupons', () => {
-    it('should be disabled by any coupon, not only the Black Friday ones', () => {
+    it('should be disabled by any coupon', () => {
         expect(hasNewMethod(PAYMENT_METHOD_TYPES.CASH, { ...permissive, coupon: 'ANY_COUPON' })).toBe(false);
         expect(hasNewMethod(PAYMENT_METHOD_TYPES.CASH, { ...permissive, coupon: '' })).toBe(true);
     });

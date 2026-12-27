@@ -136,6 +136,18 @@ describe('switchPlan', () => {
         });
     });
 
+    it('transfers Meet seats when the current add-on is missing from the plan catalog', () => {
+        expect(
+            switchPlan({
+                multiSubscriptionContext: buildMultiSubscriptionContextFromSubscription(undefined),
+                currentPlanIDs: { [PLANS.MAIL]: 1, [ADDON_NAMES.MEET_MAIL]: 1 },
+                newPlan: PLANS.FAMILY,
+                plans: getLongTestPlans().filter(({ Name }) => Name !== ADDON_NAMES.MEET_MAIL),
+                organization: MOCK_ORGANIZATION,
+            })
+        ).toEqual({ [PLANS.FAMILY]: 1, [ADDON_NAMES.MEET_FAMILY]: 6 });
+    });
+
     it('should transfer domain addons', () => {
         const currentPlanIDs = { [PLANS.BUNDLE_PRO]: 1, [ADDON_NAMES.DOMAIN_BUNDLE_PRO]: 5 };
         const newPlan = PLANS.BUNDLE_PRO_2024;
@@ -1176,5 +1188,50 @@ describe('getAddonsFromIDs', () => {
         const planIDs: PlanIDs = { [PLANS.BUNDLE_PRO_2024]: 1 };
         const result = getAddonsFromIDs(planIDs);
         expect(result).toEqual({});
+    });
+});
+
+describe('switchPlan Meet seats', () => {
+    const switchFrom = (currentPlanIDs: PlanIDs, newPlan: PLANS) =>
+        switchPlan({
+            multiSubscriptionContext: buildMultiSubscriptionContextFromSubscription(undefined),
+            currentPlanIDs,
+            newPlan,
+            plans: getLongTestPlans(),
+            organization: MOCK_ORGANIZATION,
+        });
+
+    it.each([
+        { newPlan: PLANS.DUO, meetAddon: ADDON_NAMES.MEET_DUO, users: 2 },
+        { newPlan: PLANS.FAMILY, meetAddon: ADDON_NAMES.MEET_FAMILY, users: 6 },
+        { newPlan: PLANS.PASS_FAMILY, meetAddon: ADDON_NAMES.MEET_PASS_FAMILY, users: 6 },
+    ] as const)(
+        'gives $newPlan one Meet seat per user from Mail Plus with 1 Meet seat',
+        ({ newPlan, meetAddon, users }) => {
+            expect(switchFrom({ [PLANS.MAIL]: 1, [ADDON_NAMES.MEET_MAIL]: 1 }, newPlan)).toEqual({
+                [newPlan]: 1,
+                [meetAddon]: users,
+            });
+        }
+    );
+
+    it('adds no Meet seat to Family from Mail Plus without Meet', () => {
+        expect(switchFrom({ [PLANS.MAIL]: 1 }, PLANS.FAMILY)).toEqual({ [PLANS.FAMILY]: 1 });
+    });
+
+    it('caps the Meet seats of Family at the 1 user of Proton Unlimited', () => {
+        expect(switchFrom({ [PLANS.FAMILY]: 1, [ADDON_NAMES.MEET_FAMILY]: 6 }, PLANS.BUNDLE)).toEqual({
+            [PLANS.BUNDLE]: 1,
+            [ADDON_NAMES.MEET_BUNDLE]: 1,
+        });
+    });
+
+    it('keeps the Meet seats of Mail Professional when moving to Pass Professional', () => {
+        expect(
+            switchFrom(
+                { [PLANS.MAIL_PRO]: 1, [ADDON_NAMES.MEMBER_MAIL_PRO]: 4, [ADDON_NAMES.MEET_MAIL_PRO]: 3 },
+                PLANS.PASS_PRO
+            )
+        ).toEqual({ [PLANS.PASS_PRO]: 1, [ADDON_NAMES.MEMBER_PASS_PRO]: 4, [ADDON_NAMES.MEET_PASS_PRO]: 3 });
     });
 });

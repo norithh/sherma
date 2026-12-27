@@ -50,6 +50,8 @@ export const WALLET_SHORT_APP_NAME = PROTON_APPS.Wallet.shortName;
 export const WALLET_APP_NAME = PROTON_APPS.Wallet.name;
 export const LUMO_SHORT_APP_NAME = PROTON_APPS.Lumo.shortName;
 export const LUMO_APP_NAME = PROTON_APPS.Lumo.name;
+export const TRANSLATE_SHORT_APP_NAME = 'Translate';
+export const TRANSLATE_APP_NAME = `${BRAND_NAME} ${TRANSLATE_SHORT_APP_NAME}`;
 export const PROTON_SENTINEL_NAME = 'Proton Sentinel';
 export const DARK_WEB_MONITORING_NAME = 'Dark Web Monitoring';
 export const AUTHENTICATOR_SHORT_APP_NAME = PROTON_APPS.Authenticator.shortName;
@@ -84,6 +86,8 @@ export const APPS = {
     PROTONMEET: 'proton-meet',
     PROTONSPACES: 'proton-spaces',
     PROTONCONSOLE: 'proton-console',
+    PROTONTRANSLATE: 'proton-translate',
+    PROTONBRIDGE: 'proton-bridge',
 } as const;
 
 interface AppConfiguration {
@@ -347,6 +351,27 @@ export const APPS_CONFIGURATION: { [key in APP_NAMES]: AppConfiguration } = {
         settingsSlug: 'meet',
         product: Product.Meet,
     },
+    [APPS.PROTONTRANSLATE]: {
+        publicPath: '',
+        subdomain: 'translate',
+        name: TRANSLATE_APP_NAME,
+        bareName: TRANSLATE_SHORT_APP_NAME,
+        isNew: true,
+        clientID: 'web-translate',
+        icon: 'brand-proton',
+        settingsSlug: 'translate',
+        product: Product.Lumo,
+    },
+    [APPS.PROTONBRIDGE]: {
+        publicPath: '',
+        subdomain: '',
+        name: `${MAIL_APP_NAME} Bridge`,
+        bareName: 'Bridge',
+        clientID: 'bridge',
+        icon: 'brand-proton-mail',
+        settingsSlug: '',
+        product: Product.Mail,
+    },
     [APPS.PROTONSPACES]: {
         publicPath: '',
         subdomain: PROTON_APPS.Spaces.subdomain,
@@ -431,6 +456,8 @@ export const SSO_PATHS = {
     SIGNUP: '/signup',
 } as const;
 export const SETUP_ADDRESS_PATH = '/setup-address';
+/** The `action` location state with which the account settings open the address setup. */
+export const SETUP_ADDRESS_ACTION = 'setup-address';
 
 export const SECURITY_CHECKUP_PATHS = {
     ROOT: '/safety-review',
@@ -713,7 +740,6 @@ export enum MAIL_UPSELL_PATHS {
     SHORT_ADDRESS = 'short-address',
     AUTO_DELETE = 'auto-delete',
     SCHEDULE_SEND = 'schedule-send',
-    STORAGE_FULL = 'storage-full',
     GET_STARTED_CHECKLIST = 'get-started-checklist',
     MAIL_FOOTER = 'mail-footer',
     UNLIMITED_FOLDERS = 'unlimited-folders',
@@ -811,6 +837,7 @@ export enum LUMO_UPSELL_PATHS {
     SKILL_LIMIT = 'skill-limit',
     SCHEDULE_LIMIT = 'schedule-limit',
     DESKTOP_APP_ONBOARDING = 'desktop-app-onboarding',
+    LUMO_CODE_ONBOARDING = 'lumo-code-onboarding',
 }
 
 export enum SHARED_UPSELL_PATHS {

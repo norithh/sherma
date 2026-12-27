@@ -1,5 +1,5 @@
-import { blackFriday2026Metadata } from './configs/black-friday-2026';
 import { cancellationFlowMetadata } from './configs/cancellation-flow';
+import { degoogleMetadata } from './configs/degoogle';
 import { monthlyNudgeMetadata } from './configs/monthly-nudge';
 import { porkbunMetadata } from './configs/porkbun';
 import { tryDuo2026Metadata } from './configs/try-duo-2026';
@@ -12,11 +12,11 @@ import type { CouponConfigMetadata } from './interface';
 export const defaultCouponConfigMetadata: CouponConfigMetadata[] = [
     monthlyNudgeMetadata,
     vpn15mMetadata,
-    blackFriday2026Metadata,
     cancellationFlowMetadata,
     tryMailPlus0724Metadata,
     tryMailPlus0926Metadata,
     tryMailPlusMobile2026Metadata,
     porkbunMetadata,
     tryDuo2026Metadata,
+    degoogleMetadata,
 ];

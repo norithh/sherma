@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 
 import { useAllSubscriptions } from '@proton/account/allSubscriptions/hooks';
-import { useEntitlementCatalog } from '@proton/account/entitlementCatalog/hooks';
+import { useEntitlementCatalogForSubscriptions } from '@proton/account/entitlementCatalog/hooks';
 import { useUser } from '@proton/account/user/hooks';
 import { mockUseConfig } from '@proton/app-context/testing/mockUseConfig';
 import { PLANS } from '@proton/payments/core/constants';
@@ -25,7 +25,7 @@ vi.mock('@proton/account/allSubscriptions/hooks', () => ({
 }));
 
 vi.mock('@proton/account/entitlementCatalog/hooks', () => ({
-    useEntitlementCatalog: vi.fn(),
+    useEntitlementCatalogForSubscriptions: vi.fn(),
 }));
 
 vi.mock('../../containers/heading/UserDropdown', () => ({ __esModule: true, default: () => null }));
@@ -60,7 +60,10 @@ describe('Sidebar storage link', () => {
     beforeEach(() => {
         mockUseLocation();
         mockUseAuthentication({ mode: '' } as any);
-        vi.mocked(useEntitlementCatalog).mockReturnValue([catalog, false]);
+        vi.mocked(useEntitlementCatalogForSubscriptions).mockReturnValue({
+            entitlementCatalog: catalog,
+            isLoading: false,
+        });
     });
 
     it('sends a free user to the upgrade page', () => {
@@ -76,9 +79,7 @@ describe('Sidebar storage link', () => {
             subscriptions: [buildSubscription(PLANS.VPN2024), buildSubscription(PLANS.DRIVE)],
         });
 
-        expect(getStorageLinkHref()).toBe(
-            '/drive/dashboard?ref=upsell_drive-button-storage&target=compare&plan=drive2022'
-        );
+        expect(getStorageLinkHref()).toBe('/drive/checkout/drive2022?ref=upsell_drive-button-storage&target=compare');
     });
 
     it('shows no link when the subscription that covers the app cannot add storage', () => {

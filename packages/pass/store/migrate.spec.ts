@@ -4,7 +4,7 @@ import { uniqueId } from '../utils/string/unique-id';
 import { createTestItem } from '../utils/tests/fixtures/items';
 import { cacheGuard, migrate } from './migrate';
 import { INITIAL_HIGHSECURITY_SETTINGS, rootReducer } from './reducers';
-import { INITIAL_ORGANIZATION_SETTINGS } from './reducers/organization';
+import { INITIAL_ORGANIZATION_BRANDING, INITIAL_ORGANIZATION_SETTINGS } from './reducers/organization';
 
 const snapshot = { shareManagers: [], folderKeys: [] };
 
@@ -44,6 +44,7 @@ describe('`migrate`', () => {
             organization,
             canUpdate: false,
             settings: INITIAL_ORGANIZATION_SETTINGS,
+            branding: INITIAL_ORGANIZATION_BRANDING,
         });
     });
 
@@ -53,6 +54,17 @@ describe('`migrate`', () => {
         const migration = migrate(state, snapshot, { from: '1.0.0', to: '2.0.0 ' });
 
         expect(migration.user.userSettings!.HighSecurity).toStrictEqual(INITIAL_HIGHSECURITY_SETTINGS);
+    });
+
+    test('should migrate the legacy per-prompt dismissal ledger', () => {
+        const state = rootReducer(undefined, { type: '__TEST__' });
+        state.prompts = { 'offline-onpage': { count: 1, lastDismissedAt: 1000 } } as any;
+        const migration = migrate(state, snapshot, { from: '1.45.0', to: '1.46.0' });
+
+        expect(migration.prompts).toStrictEqual({
+            dismissals: { 'offline-setup': { count: 1, lastDismissedAt: 1000 } },
+            shownAt: {},
+        });
     });
 
     test('should auto-hydrate `addressID` from crypto snapshot when missing', () => {
@@ -95,6 +107,19 @@ describe('`migrate`', () => {
         const newContent = migration.items.byShareId[login.shareId][login.itemId].data.content as any;
         expect(newContent.urls).not.toBeDefined();
         expect(newContent.autofillUrls).toEqual([]);
+    });
+
+    test('should backfill `expireTime` on shares cached before the field existed', () => {
+        const state = rootReducer(undefined, { type: '__TEST__' });
+        const shareId = uniqueId();
+
+        state.shares[shareId] = { id: shareId } as any;
+        delete (state.shares[shareId] as any).expireTime;
+        const snapshotWithShare = { shareManagers: [[shareId, { share: { permission: 0 } }]] } as any;
+
+        const migration = migrate(state, snapshotWithShare, { from: '1.0.0', to: '2.0.0' });
+
+        expect(migration.shares[shareId].expireTime).toBeNull();
     });
 });
 

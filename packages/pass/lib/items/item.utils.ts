@@ -22,9 +22,9 @@ import { deobfuscate, deobfuscateCCField } from '../../utils/obfuscate/xor';
 import { parseShermaTotp } from '../sherma/totp';
 import { UNIX_DAY, UNIX_MONTH, UNIX_WEEK } from '../../utils/time/constants';
 import { getEpoch } from '../../utils/time/epoch';
-import PassUI from '../core/ui.proxy';
 import type { FolderScope } from '../folders/folder.utils';
 import { parseOTPValue } from '../otp/otp';
+import RustUI from '../rust/ui/proxy';
 import { getFirstUrl } from '../urls/utils/autofill';
 import { hasUserIdentifier, isEditItemDraft, isExtraOTPField } from './item.predicates';
 
@@ -139,6 +139,9 @@ export const filterItemsByUserIdentifier = (email: string) => (items: LoginItem[
 export const intoDisplayedSortFilter = (sort: ItemSortFilter, hasSearch: boolean): ItemSortFilter =>
     sort === 'relevant' && !hasSearch ? 'recent' : sort;
 
+export const isDefaultSortFilter = (sort: ItemSortFilter, hasSearch: boolean): boolean =>
+    intoDisplayedSortFilter(sort, hasSearch) === (hasSearch ? 'relevant' : 'recent');
+
 export const sortItems =
     (sort?: MaybeNull<ItemSortFilter>) =>
     <T extends ItemRevision>(items: T[]) => {
@@ -234,8 +237,8 @@ export const getSanitizedUserIdentifiers = async ({
     email: string;
     username: string;
 }> => {
-    const validEmail = await PassUI.is_email_valid(itemEmail);
-    const emailUsername = await PassUI.is_email_valid(itemUsername);
+    const validEmail = await RustUI.is_email_valid(itemEmail);
+    const emailUsername = await RustUI.is_email_valid(itemUsername);
 
     if (itemUsername) {
         /* `itemEmail` is empty and `itemUsername` is a valid email: Move username to email field */

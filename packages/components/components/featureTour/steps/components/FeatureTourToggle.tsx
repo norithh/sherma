@@ -3,10 +3,9 @@ import { useMemo } from 'react';
 
 import { c } from 'ttag';
 
+import { Label } from '@proton/atoms/Label/Label';
+import { Toggle } from '@proton/atoms/Toggle/Toggle';
 import generateUID from '@proton/utils/generateUID';
-
-import Label from '../../../label/Label';
-import Toggle from '../../../toggle/Toggle';
 
 /**
  * Allow to toggle a feature on/off

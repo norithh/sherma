@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useGetPaymentStatus } from '@proton/account/paymentStatus/hooks';
 import { getPaymentMethods } from '@proton/payments/core/api/api';
 import type { BillingAddress } from '@proton/payments/core/billing-address/billing-address';
-import { type ADDON_NAMES, PAYMENT_METHOD_TYPES, type PLANS } from '@proton/payments/core/constants';
+import type { ADDON_NAMES, PLANS } from '@proton/payments/core/constants';
 import type {
     AvailablePaymentMethod,
     Currency,
@@ -15,17 +15,13 @@ import type {
     PlanIDs,
     SavedPaymentMethod,
 } from '@proton/payments/core/interface';
-import type {
-    PaymentMethodFlags,
-    PaymentMethodsContext,
-} from '@proton/payments/core/payment-methods/paymentMethodAvailability';
+import type { PaymentMethodFlags, PaymentMethodsContext } from '@proton/payments/core/payment-methods/context';
 import {
     getNewMethods,
     getUsedMethods,
     isMethodTypeEnabled,
 } from '@proton/payments/core/payment-methods/paymentMethodAvailability';
 import type { Subscription } from '@proton/payments/core/subscription/interface';
-import { isExistingPaymentMethod } from '@proton/payments/core/type-guards';
 import { tracePaymentError } from '@proton/payments/sentry/capture';
 import type { Api } from '@proton/shared/lib/interfaces/Api';
 import type { User } from '@proton/shared/lib/interfaces/User';
@@ -68,8 +64,6 @@ export type MethodsHook = {
     getSavedMethodByID: (id: string | undefined) => SavedPaymentMethod | undefined;
     status: PaymentStatus | undefined;
     savedMethods: SavedPaymentMethod[] | undefined;
-    isNewApplePay: boolean;
-    isNewGooglePay: boolean;
     isMethodTypeEnabled: (methodType: PlainPaymentMethodType) => boolean;
 };
 
@@ -85,7 +79,8 @@ export const useMethods = (
 ): MethodsHook => {
     const [fetched, setFetched] = useState<FetchedData>();
     // undefined means "no explicit choice yet", null means "explicitly cleared"
-    const [selectedValue, setSelectedValue] = useState<PaymentMethodType | null>();
+    const [chosenValue, setChosenValue] = useState<PaymentMethodType | null>();
+    const lastSelectedValueRef = useRef<PaymentMethodType>(undefined);
 
     const getPaymentStatus = useGetPaymentStatus();
 
@@ -140,18 +135,17 @@ export const useMethods = (
     const allMethods = [...usedMethods, ...newMethods];
     const lastUsedMethod = usedMethods[usedMethods.length - 1];
 
-    let selectedMethod: AvailablePaymentMethod | undefined = undefined;
-
-    if (selectedValue !== null) {
-        selectedMethod = allMethods.find(({ value }) => value === selectedValue) ?? allMethods[0];
-    }
+    const chosenMethod = allMethods.find(({ value }) => value === chosenValue);
+    const isChoiceCleared = chosenValue === null;
+    const isChoiceUnavailable = !!chosenValue && !chosenMethod && allMethods.length > 0;
+    const selectedMethod = isChoiceCleared ? undefined : (chosenMethod ?? allMethods[0]);
 
     const getSavedMethodByID = (paymentMethodID: string | undefined): SavedPaymentMethod | undefined =>
         savedMethods?.find(({ ID }) => ID === paymentMethodID);
 
     const selectMethod = (id?: PaymentMethodType) => {
         if (!id) {
-            setSelectedValue(null);
+            setChosenValue(null);
             return;
         }
 
@@ -160,28 +154,27 @@ export const useMethods = (
             if (method.value !== selectedMethod?.value) {
                 onMethodChanged?.(method);
             }
-            setSelectedValue(method.value);
+            setChosenValue(method.value);
         }
 
         return method;
     };
 
     useEffect(() => {
-        if (!selectedMethod || selectedMethod.value === selectedValue) {
-            return;
+        if (isChoiceUnavailable) {
+            setChosenValue(undefined);
         }
+    }, [isChoiceUnavailable]);
 
-        setSelectedValue(selectedMethod.value);
-        if (selectedValue !== undefined) {
+    useEffect(() => {
+        const previousValue = lastSelectedValueRef.current;
+        lastSelectedValueRef.current = selectedMethod?.value;
+
+        const isAutomaticChange = selectedMethod?.value !== previousValue && selectedMethod?.value !== chosenValue;
+        if (selectedMethod && isAutomaticChange) {
             onMethodChanged?.(selectedMethod);
         }
     }, [selectedMethod?.value]);
-
-    const isNewApplePay =
-        selectedMethod?.type === PAYMENT_METHOD_TYPES.APPLE_PAY && !isExistingPaymentMethod(selectedMethod.value);
-
-    const isNewGooglePay =
-        selectedMethod?.type === PAYMENT_METHOD_TYPES.GOOGLE_PAY && !isExistingPaymentMethod(selectedMethod.value);
 
     return {
         selectedMethod,
@@ -195,8 +188,6 @@ export const useMethods = (
         getSavedMethodByID,
         status,
         savedMethods,
-        isNewApplePay,
-        isNewGooglePay,
         isMethodTypeEnabled: (methodType) => (context ? isMethodTypeEnabled(context, methodType) : false),
     };
 };

@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react';
 
+import type { ChargebeeButtonEvent, ChargebeeButtonType } from '@proton/chargebee/lib/types';
 import type { BackendPaymentIntent } from '@proton/payments/core/api/api';
 import { PAYMENT_TOKEN_STATUS } from '@proton/payments/core/constants';
 import type { AmountAndCurrency, ChargebeeIframeEvents, ChargebeeIframeHandles } from '@proton/payments/core/interface';
@@ -72,8 +73,6 @@ export function getMockedWalletHandles(): ChargebeeIframeHandles {
         initializeCreditCard: vi.fn(),
         initializeSavedCreditCard: vi.fn(),
         validateSavedCreditCard: vi.fn(),
-        initializePaypal: vi.fn(),
-        setPaypalPaymentIntent: vi.fn(),
         getHeight: vi.fn(),
         getBin: vi.fn(),
         validateCardForm: vi.fn(),
@@ -81,55 +80,38 @@ export function getMockedWalletHandles(): ChargebeeIframeHandles {
         updateFields: vi.fn(),
         initializeDirectDebit: vi.fn(),
         submitDirectDebit: vi.fn(),
-        initializeApplePay: vi.fn(),
-        setApplePayPaymentIntent: vi.fn(),
         getApplePayCapabilities: vi.fn(),
-        initializeGooglePay: vi.fn(),
-        setGooglePayPaymentIntent: vi.fn(),
-        initializeIdeal: vi.fn(),
-        setIdealPaymentIntent: vi.fn(),
+        initialize: vi.fn(),
+        setPaymentIntent: vi.fn(),
     };
 }
 
-type EventName = keyof ChargebeeIframeEvents;
+type EventName = `${ChargebeeButtonType}-${ChargebeeButtonEvent}` | 'onThreeDsChallenge';
 
 /**
- * Records the callbacks the hook subscribes with so a test can fire them, and tracks whether each
- * listener was removed. The real events come from the Chargebee iframe over postMessage.
+ * Records the callbacks the hook subscribes with, keyed by the iframe message name, so a test can
+ * fire them, and tracks whether each listener was removed. The real events come from the Chargebee
+ * iframe over postMessage.
  */
 export function getMockedEvents() {
     const listeners = new Map<EventName, ((payload?: any) => any)[]>();
     const removed: EventName[] = [];
 
-    const subscribe = (name: EventName) =>
-        vi.fn((callback: (payload?: any) => any) => {
-            listeners.set(name, [...(listeners.get(name) ?? []), callback]);
-            return () => {
-                removed.push(name);
-                listeners.set(
-                    name,
-                    (listeners.get(name) ?? []).filter((entry) => entry !== callback)
-                );
-            };
-        });
+    const subscribe = (name: EventName, callback: (payload?: any) => any) => {
+        listeners.set(name, [...(listeners.get(name) ?? []), callback]);
+        return () => {
+            removed.push(name);
+            listeners.set(
+                name,
+                (listeners.get(name) ?? []).filter((entry) => entry !== callback)
+            );
+        };
+    };
 
-    const names: EventName[] = [
-        'onPaypalAuthorized',
-        'onPaypalFailure',
-        'onPaypalClicked',
-        'onPaypalCancelled',
-        'onApplePayAuthorized',
-        'onApplePayFailure',
-        'onApplePayClicked',
-        'onApplePayCancelled',
-        'onGooglePayAuthorized',
-        'onGooglePayFailure',
-        'onGooglePayClicked',
-        'onGooglePayCancelled',
-        'onThreeDsChallenge',
-    ];
-
-    const events = Object.fromEntries(names.map((name) => [name, subscribe(name)])) as unknown as ChargebeeIframeEvents;
+    const events = {
+        onMethodEvent: (iframeType, event, callback) => subscribe(`${iframeType}-${event}`, callback),
+        onThreeDsChallenge: (callback) => subscribe('onThreeDsChallenge', callback),
+    } satisfies Pick<ChargebeeIframeEvents, 'onMethodEvent' | 'onThreeDsChallenge'> as ChargebeeIframeEvents;
 
     return {
         events,

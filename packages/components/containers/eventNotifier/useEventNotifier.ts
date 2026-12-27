@@ -12,7 +12,6 @@ import {
     EventNotifierTransport,
     MAX_EXTENDED_EVENT_LOOP_INTERVAL,
 } from '@proton/shared/lib/eventNotifier/interface';
-import { waitForPendingActions } from '@proton/shared/lib/eventNotifier/pendingActions';
 import { SentryCommonInitiatives, captureInitiativeMessage, getSentryError } from '@proton/shared/lib/helpers/sentry';
 import { useFlag } from '@proton/unleash/useFlag';
 import { useVariant } from '@proton/unleash/useVariant';
@@ -23,7 +22,8 @@ import useEventManager from '../../hooks/useEventManager';
 /**
  * "Ping-o-matic": keeps a connection open to the event notifier and calls the event loop as soon as
  * the server signals that new events are available, on top of its regular polling. The connection
- * is held over SSE, or over WebSocket behind `PingOMaticWebSocket`.
+ * is held over SSE, or over WebSocket behind `PingOMaticWebSocket`, on the dedicated event notifier
+ * domain behind `PingOMaticDedicatedDomain`, see `getEventNotifierUrl`.
  *
  * While pings can be received, the event loop polls at the intervals of the
  * `PingOMaticEventLoopInterval` variant payload (`{ "foreground": ms, "background": ms }`) instead
@@ -44,6 +44,7 @@ export const useEventNotifier = ({
     const eventManager = useEventManager();
     const { call } = eventManager;
     const isPingOMaticEnabled = useFlag('PingOMatic');
+    const isDedicatedDomainEnabled = useFlag('PingOMaticDedicatedDomain');
     const transport = useFlag('PingOMaticWebSocket') ? EventNotifierTransport.WebSocket : EventNotifierTransport.Sse;
     const extendedIntervals = parseTimeoutIntervals(
         useVariant('PingOMaticEventLoopInterval').payload?.value,
@@ -59,32 +60,20 @@ export const useEventNotifier = ({
             return;
         }
 
-        let isWaitingForPendingActions = false;
-
-        const callAfterPendingActions = async () => {
-            if (isWaitingForPendingActions) {
-                return;
-            }
-            isWaitingForPendingActions = true;
-            try {
-                // Calling while an action is still running could fetch its intermediate state.
-                await waitForPendingActions();
-            } finally {
-                isWaitingForPendingActions = false;
-            }
-            await call('Ping');
-        };
-
         const eventNotifier = new EventNotifier({
             api: getSilentApi(api),
-            url: getEventNotifierUrl({ apiUrl: API_URL, origin: window.location.origin }),
+            url: getEventNotifierUrl({
+                apiUrl: API_URL,
+                origin: window.location.origin,
+                useDedicatedDomain: isDedicatedDomainEnabled,
+            }),
             transport,
             loops: types.map((Type) => ({ Type, Identifier: user.ID })),
-            onPing: ({ type }) => {
+            onPing: ({ type, connect }) => {
                 debug(`Event notifier: ping received over ${transport} for the ${type} event loop`);
-                // Pings received while a call is in flight are coalesced by the event manager, and
-                // pings received while waiting for pending actions by `callAfterPendingActions`.
-                void callAfterPendingActions().catch(noop);
+                // Pings received while a call is in flight, or waiting for pending actions, are coalesced by
+                // the event manager.
+                void call(connect ? 'Connect' : 'Ping').catch(noop);
             },
             onPingChannelChange: (active) => {
                 debug(`Event notifier: ping channel ${active ? 'active' : 'inactive'} over ${transport}`);
@@ -107,7 +96,7 @@ export const useEventNotifier = ({
         return () => {
             eventNotifier.stop();
         };
-    }, [isPingOMaticEnabled, transport, api, API_URL, call, types, user.ID]);
+    }, [isPingOMaticEnabled, isDedicatedDomainEnabled, transport, api, API_URL, call, types, user.ID]);
 
     useEffect(() => {
         if (!isPingChannelActive || extendedForeground === undefined || extendedBackground === undefined) {
@@ -120,4 +109,10 @@ export const useEventNotifier = ({
             eventManager.setIntervalsOverride?.(undefined);
         };
     }, [isPingChannelActive, extendedForeground, extendedBackground, eventManager]);
+
+    return {
+        isPingOMaticEnabled,
+        /** Transport of the connection while pings can be received, undefined otherwise */
+        activeTransport: isPingOMaticEnabled && isPingChannelActive ? transport : undefined,
+    };
 };

@@ -14,7 +14,9 @@ import type { State } from '../types';
 import type * as ItemsSelectorsModule from './items';
 import {
     selectCanCheckReusedPasswords,
+    selectCompromisedPasswords,
     selectCompromisedPasswordsReportCount,
+    selectDuplicatePasswords,
     selectExcludedItems,
     selectLoginsEligibleForMonitorCheck,
     selectMonitoredLogins,
@@ -101,6 +103,37 @@ describe('`selectCompromisedPasswordsReportCount`', () => {
     });
 });
 
+describe('`selectCompromisedPasswords`', () => {
+    const flaggedAsCompromised = (item: ItemRevision<'login'>) => ({
+        [getItemKey(item)]: { compromised: true, etag: '', revision: item.revision },
+    });
+
+    const editPassword = (item: ItemRevision<'login'>, password: string): ItemRevision<'login'> => ({
+        ...item,
+        data: itemBuilder('login').set('content', (content) => content.set('password', password)).data,
+        revision: item.revision + 1,
+    });
+
+    test('lists a login flagged as compromised', () => {
+        const login = createMockItem('leaked-password');
+        const cache = flaggedAsCompromised(login);
+        const state = mockCompromisedState({ enabled: true, lastSyncedChange: 123, items: [login], cache });
+
+        expect(selectCompromisedPasswords()(state)).toEqual([{ shareId: login.shareId, itemId: login.itemId }]);
+        expect(selectCompromisedPasswordsReportCount()(state)).toEqual(1);
+    });
+
+    test('stops listing a login once its password changed, before the new password is checked', () => {
+        const login = createMockItem('leaked-password');
+        const cache = flaggedAsCompromised(login);
+        const editedLogin = editPassword(login, 'new-password');
+        const state = mockCompromisedState({ enabled: true, lastSyncedChange: 123, items: [editedLogin], cache });
+
+        expect(selectCompromisedPasswords()(state)).toEqual([]);
+        expect(selectCompromisedPasswordsReportCount()(state)).toEqual(0);
+    });
+});
+
 const shareId = 'share-1';
 
 const mockLogin = (itemId: string, flags = 0) =>
@@ -178,6 +211,83 @@ describe('monitor selectors', () => {
                 .map((item) => item.itemId)
                 .sort()
         ).toEqual(['excluded', 'weak-ignored']);
+    });
+});
+
+describe('monitor scope', () => {
+    const visibleShareId = 'visible-share';
+    const hiddenShareId = 'hidden-share';
+    const otherShareId = 'other-share';
+    const duplicateShareId = 'duplicate-share';
+
+    const login = (itemId: string, itemShareId: string, password = '', flags = 0) =>
+        createTestItem('login', {
+            itemId,
+            shareId: itemShareId,
+            flags,
+            data: itemBuilder('login').set('content', (content) => content.set('password', password)).data,
+        });
+
+    const visible = login('visible', visibleShareId, 'reused');
+    const hidden = login('hidden', hiddenShareId, 'reused');
+    const hiddenExcluded = login('hidden-excluded', hiddenShareId, '', ItemFlag.SkipHealthCheck);
+    const other = login('other', otherShareId, 'reused');
+    const duplicate = login('duplicate', duplicateShareId, 'reused');
+    const items = [visible, hidden, hiddenExcluded, other, duplicate];
+    const shareIds = [visibleShareId, hiddenShareId];
+
+    const state = {
+        items: {
+            byShareId: items.reduce<Record<string, Record<string, ItemRevision>>>((acc, item) => {
+                acc[item.shareId] = { ...acc[item.shareId], [item.itemId]: item };
+                return acc;
+            }, {}),
+            byOptimisticId: {},
+            drafts: [],
+            secureLinks: {},
+        },
+        sharesDedupe: {
+            dedupe: [visibleShareId, hiddenShareId, otherShareId],
+            dedupeAndVisible: [visibleShareId, otherShareId],
+        },
+        user: { features: {} },
+        compromisedPasswords: { items: {}, lastSyncedChange: 0, progress: { completed: 0, total: 0 } },
+    } as unknown as State;
+
+    const itemIds = (entries: { itemId: string }[]) => entries.map((item) => item.itemId).sort();
+
+    test('defaults to visible items only', () => {
+        expect(itemIds(selectLoginsEligibleForMonitorCheck(MonitorCheckType.WEAK, { shareIds })(state))).toEqual(['visible']);
+        expect(itemIds(selectExcludedItems({ shareIds })(state))).toEqual([]);
+        expect(selectDuplicatePasswords({ shareIds })(state)).toEqual([]);
+    });
+
+    test('`includeHidden` adds items of hidden vaults within `shareIds`', () => {
+        const scope = { shareIds, includeHidden: true };
+
+        expect(itemIds(selectLoginsEligibleForMonitorCheck(MonitorCheckType.WEAK, scope)(state))).toEqual(['hidden', 'visible']);
+        expect(itemIds(selectMonitoredLogins(scope)(state))).toEqual(['hidden', 'visible']);
+        expect(itemIds(selectExcludedItems(scope)(state))).toEqual(['hidden-excluded']);
+        expect(selectDuplicatePasswords(scope)(state).map(itemIds)).toEqual([['hidden', 'visible']]);
+    });
+
+    test('compromised report count includes hidden vaults with `includeHidden`', () => {
+        const cache = Object.fromEntries(
+            [visible, hidden].map((item) => [getItemKey(item), { compromised: true, etag: '', revision: item.revision }])
+        );
+        const synced = {
+            ...state,
+            user: { features: { [PassFeature.PassCompromisedPasswords]: true } },
+            compromisedPasswords: { items: cache, lastSyncedChange: 1, progress: { completed: 0, total: 0 } },
+        } as unknown as State;
+
+        expect(selectCompromisedPasswordsReportCount({ shareIds })(synced)).toEqual(1);
+        expect(selectCompromisedPasswordsReportCount({ shareIds, includeHidden: true })(synced)).toEqual(2);
+    });
+
+    test('`includeHidden` without `shareIds` covers every deduped share', () => {
+        const ids = itemIds(selectLoginsEligibleForMonitorCheck(MonitorCheckType.WEAK, { includeHidden: true })(state));
+        expect(ids).toEqual(['hidden', 'other', 'visible']);
     });
 });
 

@@ -14,13 +14,12 @@ import { getRequestIDHeaders } from '@proton/pass/lib/api/fetch-controller';
 import { imageResponsetoDataURL } from '@proton/pass/lib/api/images';
 import type { UnlockDTO } from '@proton/pass/lib/auth/lock/types';
 import { createAuthStore, exposeAuthStore } from '@proton/pass/lib/auth/store';
-import { textareaCopy } from '@proton/pass/lib/clipboard/utils';
-import { createPassCoreProxy } from '@proton/pass/lib/core/core.proxy';
 import { getExtensionLocalStorage } from '@proton/pass/lib/extension/storage';
 import { getWebStoreUrl } from '@proton/pass/lib/extension/utils/browser';
 import browser from '@proton/pass/lib/globals/browser';
 import { createI18nService } from '@proton/pass/lib/i18n/service';
 import { NativeMessageError } from '@proton/pass/lib/native-messaging/errors';
+import { createRustWorkerProxy } from '@proton/pass/lib/rust/worker/proxy';
 import { createSettingsService } from '@proton/pass/lib/settings/service';
 import { NO_PAGE_CONTEXT_TELEMETRY_DIMENSIONS, TelemetryEventName } from '@proton/pass/types/data/telemetry';
 import { NativeMessageErrorType } from '@proton/pass/types/desktop/extension-unlock-with-desktop';
@@ -40,11 +39,12 @@ import { resolveMessageFactory, sendMessage } from '../../message/send-message';
 import { createConnectivityProxy } from '../../services/connectivity.proxy';
 import { createCoreServiceBridge } from '../../services/core.bridge';
 import { createMonitorBridge } from '../../services/monitor.bridge';
+import { writeClipboardText } from '../../utils/clipboard';
 import { CLIPBOARD_PERMISSIONS, requestPermissions } from '../../utils/permissions';
 import { createPopupController } from '../../utils/popup';
 import { reloadManager } from '../../utils/reload';
-import { sendSafariMessage } from '../../utils/safari';
 import { assertTabsAPIAvailable } from '../../utils/tabs';
+import { captureTotpFromPage } from '../../utils/totp-capture';
 
 export type ExtensionCoreProps = {
     endpoint: ClientEndpoint;
@@ -80,7 +80,7 @@ const getPassCoreProviderProps = (
     return {
         config,
         connectivity: createConnectivityProxy(endpoint),
-        core: createPassCoreProxy(createCoreServiceBridge(messageFactory)),
+        core: createRustWorkerProxy(createCoreServiceBridge(messageFactory)),
         endpoint,
         i18n: createI18nService({
             locales,
@@ -143,6 +143,11 @@ const getPassCoreProviderProps = (
         getLogs: () =>
             sendMessage.on(messageFactory({ type: WorkerMessageType.LOG_REQUEST }), (res) =>
                 res.type === 'success' ? res.logs : []
+            ),
+
+        getLiteForkSelector: () =>
+            sendMessage.on(messageFactory({ type: WorkerMessageType.AUTH_LITE_FORK }), (res) =>
+                res.type === 'success' && res.ok ? res.selector : null
             ),
 
         getRatingURL: getWebStoreUrl,
@@ -213,21 +218,7 @@ const getPassCoreProviderProps = (
              * the ongoing async write will fail otherwise.
              * Firefox in the contrary requires to not await unless requesting permissions is
              * considered not being in sync with a user interraction. */
-            const writePromise = navigator.clipboard.writeText(content).catch(() => {
-                /* navigator.clipboard.writeText currently doesn't work on Safari content script and
-                 * will throw NotAllowedError. So we copy through the native app instead. */
-                if (BUILD_TARGET === 'safari') {
-                    void sendSafariMessage({
-                        writeToClipboard: {
-                            Content: content,
-                        },
-                    });
-                } else {
-                    /* Workaround for some websites where the autofill dropdown's
-                     * clipboard write is blocked by the host page's permissions policy */
-                    textareaCopy(content);
-                }
-            });
+            const writePromise = writeClipboardText(content);
             if (BUILD_TARGET === 'chrome') await writePromise;
 
             /** Handle clipboard auto-clear if TTL is specified. Auto-clear must be delegated
@@ -252,6 +243,11 @@ const getPassCoreProviderProps = (
         },
 
         popup: popupController,
+
+        /** Only the popup has a page underneath to scan. An expanded popup is a
+         * tab of its own, so capturing there would screenshot Pass itself: the
+         * UI hides the action when `popup.expanded` is set. */
+        captureTotpFromPage: endpoint === 'popup' && assertTabsAPIAvailable(endpoint) ? captureTotpFromPage : undefined,
     };
 };
 

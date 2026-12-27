@@ -29,7 +29,7 @@ import {
 import { draftsGarbageCollect, secureLinksGet } from '../../actions/creators/item';
 import { resolveModelRegistry } from '../../actions/creators/model-registry';
 import { getBreaches } from '../../actions/creators/monitor';
-import { getOrganizationPauseList, getOrganizationSettings } from '../../actions/creators/organization';
+import { getOrganizationBranding, getOrganizationPauseList, getOrganizationSettings } from '../../actions/creators/organization';
 import { passwordHistoryGarbageCollect } from '../../actions/creators/password';
 import { resolvePrivateDomains } from '../../actions/creators/private-domains';
 import { resolveWebsiteRules } from '../../actions/creators/rules';
@@ -145,13 +145,14 @@ function* bootWorker({ payload }: ReturnType<typeof bootIntent>, options: RootSa
                 yield put(withRevalidate(getUserSettings.intent(userID)));
                 if (EXTENSION_BUILD) yield put(withRevalidate(getOrganizationPauseList.intent()));
 
-                if (legacySync) {
-                    /** In V2 mode these are covered by user events:
-                     *  - user access: `UserRefreshed`
-                     *  - org settings: `OrganizationInfoChanged` */
-                    yield put(withRevalidate(getUserAccessIntent(userID)));
-                    yield put(withRevalidate(getOrganizationSettings.intent()));
-                }
+                /** Organization branding is only resolved during a full sync,
+                 * which a cached boot skips: revalidate it here. */
+                yield put(withRevalidate(getOrganizationBranding.intent()));
+
+                /** User events only signal changes to the user's data, not new
+                 * fields the API starts returning: the cache would miss them. */
+                yield put(withRevalidate(getUserAccessIntent(userID)));
+                yield put(withRevalidate(getOrganizationSettings.intent()));
             }
         }
 

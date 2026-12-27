@@ -10,9 +10,10 @@ import { logId, logger } from '../utils/logger';
 import { type XorObfuscation, obfuscate } from '../utils/obfuscate/xor';
 import { objectFilter } from '../utils/object/filter';
 import { objectMap } from '../utils/object/map';
+import { migratePromptsLedger } from './notifications/prompts/migrate';
 import { unwrapOptimisticState } from './optimistic/utils/transformers';
 import type { FiltersState } from './reducers';
-import { INITIAL_ORGANIZATION_SETTINGS } from './reducers/organization';
+import { INITIAL_ORGANIZATION_BRANDING, INITIAL_ORGANIZATION_SETTINGS } from './reducers/organization';
 import { INITIAL_HIGHSECURITY_SETTINGS } from './reducers/user';
 import { selectAllLoginItems } from './selectors/items';
 import { selectPassPlan, selectUser } from './selectors/user';
@@ -50,10 +51,11 @@ export const migrate = (state: State, snapshot: SerializedCryptoContext<PassCryp
         ),
     };
 
-    /** Migration for share visibility flag */
+    /** Migration for share visibility flag and expiration */
     for (const shareId in state.shares) {
         const share = state.shares[shareId];
         share.flags = 'flags' in share ? share.flags : 0;
+        share.expireTime = 'expireTime' in share ? share.expireTime : null;
     }
 
     /** v1.13.0 migration */
@@ -67,6 +69,7 @@ export const migrate = (state: State, snapshot: SerializedCryptoContext<PassCryp
                       organization,
                       canUpdate: user ? isB2BAdmin(user, plan) : false,
                       settings: INITIAL_ORGANIZATION_SETTINGS,
+                      branding: INITIAL_ORGANIZATION_BRANDING,
                   }
                 : null;
         }
@@ -114,11 +117,20 @@ export const migrate = (state: State, snapshot: SerializedCryptoContext<PassCryp
         state.filters = filters;
     }
 
+    /** Organization branding migration: cached states predating the organization
+     * logo have no `branding` entry. It is re-hydrated on the next sync. */
+    if (state.organization && !state.organization.branding) {
+        state.organization.branding = INITIAL_ORGANIZATION_BRANDING;
+    }
+
     /** v1.26.0 migration */
     if (state.alias.aliasDetails) {
         const legacy = Object.values(state.alias.aliasDetails).some(Array.isArray);
         if (legacy) state.alias.aliasDetails = {};
     }
+
+    /** v1.46.0 migration */
+    if (state.prompts) state.prompts = migratePromptsLedger(state.prompts);
 
     /** Clear request cache on update */
     if (!versions.from || semver(versions.from) < semver(versions.to)) state.request = {};

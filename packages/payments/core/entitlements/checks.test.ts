@@ -74,6 +74,22 @@ describe('isMailB2C', () => {
     });
 });
 
+describe('isMailB2B', () => {
+    it.each([PLANS.MAIL_PRO, PLANS.BUNDLE_PRO_2024, PLANS.BUNDLE_BIZ_2025] as const)('returns true for %s', (plan) => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).isMailB2B).toBe(true);
+    });
+
+    it.each([PLANS.MAIL, PLANS.BUNDLE, PLANS.PASS_PRO, PLANS.VPN2024] as const)('returns false for %s', (plan) => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).isMailB2B).toBe(false);
+    });
+
+    it('returns false when Mail and business come from different subscriptions', () => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [PLANS.MAIL, PLANS.PASS_PRO] }).isMailB2B).toBe(
+            false
+        );
+    });
+});
+
 describe('isPassB2B', () => {
     const passBusinessCatalog = buildEntitlementCatalog({
         [PLANS.PASS_BUSINESS]: [EntitlementName.Business, EntitlementName.FlagsPass],
@@ -312,6 +328,57 @@ describe('hasOrgMailboxMigration', () => {
     });
 });
 
+describe('hasAdminConsole', () => {
+    it.each([
+        PLANS.MAIL_PRO,
+        PLANS.BUNDLE_PRO_2024,
+        PLANS.PASS_PRO,
+        PLANS.VPN_PRO,
+        PLANS.DUO,
+        PLANS.FAMILY,
+        PLANS.VISIONARY,
+    ] as const)('returns true for %s', (plan) => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).hasAdminConsole).toBe(true);
+    });
+
+    it.each([PLANS.MAIL, PLANS.BUNDLE, PLANS.PASS, PLANS.VPN2024, PLANS.LUMO] as const)(
+        'returns false for %s',
+        (plan) => {
+            expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).hasAdminConsole).toBe(false);
+        }
+    );
+
+    it('returns false without a subscription', () => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [] }).hasAdminConsole).toBe(false);
+    });
+
+    it('returns true for a member who cannot read the organization subscriptions', () => {
+        expect(
+            buildOrgAndUserEntitlementChecks({ subscriptionPlans: [PLANS.BUNDLE_PRO_2024], ...organizationMember })
+                .hasAdminConsole
+        ).toBe(true);
+    });
+
+    it('returns false for a consumer plan with multi-user but without full members', () => {
+        const catalog = buildEntitlementCatalog({
+            [PLANS.MEET]: [EntitlementName.FlagsMeet, EntitlementName.MultiUser],
+        });
+        expect(createEntitlementResolverForSelection(catalog, buildSubscription(PLANS.MEET)).hasAdminConsole).toBe(
+            false
+        );
+    });
+});
+
+describe('hasB2BOnboarding', () => {
+    it.each([PLANS.MAIL_PRO, PLANS.BUNDLE_PRO_2024, PLANS.BUNDLE_BIZ_2025] as const)('returns true for %s', (plan) => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).hasB2BOnboarding).toBe(true);
+    });
+
+    it.each([PLANS.MAIL, PLANS.PASS_BUSINESS, PLANS.VPN_BUSINESS] as const)('returns false for %s', (plan) => {
+        expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).hasB2BOnboarding).toBe(false);
+    });
+});
+
 describe('isDriveB2B', () => {
     it.each([PLANS.DRIVE_BUSINESS, PLANS.BUNDLE_PRO_2024] as const)('returns true for %s', (plan) => {
         expect(buildOrgAndUserEntitlementChecks({ subscriptionPlans: [plan] }).isDriveB2B).toBe(true);
@@ -512,5 +579,66 @@ describe('hasSmtpSubmission', () => {
             buildOrgAndUserEntitlementChecks({ subscriptionPlans: [PLANS.BUNDLE_PRO_2024], ...organizationMember })
                 .hasSmtpSubmission
         ).toBe(true);
+    });
+});
+
+describe('Lumo API and Lumo credits', () => {
+    const lumoEntitlements = [EntitlementName.FlagsLumo, EntitlementName.MaxLumoSeats];
+    const lumoApiEntitlements = [...lumoEntitlements, EntitlementName.LumoApi, EntitlementName.LumoCredits];
+
+    const lumoCatalog = buildEntitlementCatalog(
+        {
+            [PLANS.MAIL_BUSINESS]: [EntitlementName.FlagsInbox, EntitlementName.Business, EntitlementName.MultiUser],
+            [PLANS.MAIL]: [EntitlementName.FlagsInbox],
+            [PLANS.LUMO_BASIC]: lumoEntitlements,
+            [PLANS.LUMO]: lumoEntitlements,
+            [PLANS.LUMO_ULTRA]: lumoApiEntitlements,
+        },
+        {
+            [ADDON_NAMES.LUMO_MAIL_BUSINESS]: [...lumoApiEntitlements, EntitlementName.Business],
+            [ADDON_NAMES.LUMO_MAIL]: lumoEntitlements,
+        }
+    );
+
+    const resolveFor = (planIDs: PlanIDs) => createEntitlementResolverForSelection(lumoCatalog, planIDs);
+
+    it('grants the Lumo API and credits with the Lumo add-on on a business plan', () => {
+        const resolver = resolveFor({ [PLANS.MAIL_BUSINESS]: 1, [ADDON_NAMES.LUMO_MAIL_BUSINESS]: 2 });
+
+        expect(resolver.hasLumoApi).toBe(true);
+        expect(resolver.isMultiUserWithLumoApi).toBe(true);
+        expect(resolver.isLumoApiB2B).toBe(true);
+        expect(resolver.hasLumoCredits).toBe(true);
+    });
+
+    it('grants neither without the Lumo add-on on a business plan', () => {
+        const resolver = resolveFor({ [PLANS.MAIL_BUSINESS]: 1 });
+
+        expect(resolver.hasLumoApi).toBe(false);
+        expect(resolver.hasLumoCredits).toBe(false);
+    });
+
+    it('grants neither with the Lumo add-on on a consumer plan', () => {
+        const resolver = resolveFor({ [PLANS.MAIL]: 1, [ADDON_NAMES.LUMO_MAIL]: 1 });
+
+        expect(resolver.hasLumo).toBe(true);
+        expect(resolver.hasLumoApi).toBe(false);
+        expect(resolver.hasLumoCredits).toBe(false);
+    });
+
+    it.each([PLANS.LUMO_BASIC, PLANS.LUMO])('grants neither on %s', (plan) => {
+        const resolver = resolveFor({ [plan]: 1 });
+
+        expect(resolver.hasLumoApi).toBe(false);
+        expect(resolver.hasLumoCredits).toBe(false);
+    });
+
+    it('grants both on Lumo Ultra', () => {
+        const resolver = resolveFor({ [PLANS.LUMO_ULTRA]: 1 });
+
+        expect(resolver.hasLumoApi).toBe(true);
+        expect(resolver.isMultiUserWithLumoApi).toBe(false);
+        expect(resolver.isLumoApiB2B).toBe(false);
+        expect(resolver.hasLumoCredits).toBe(true);
     });
 });

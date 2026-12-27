@@ -2,19 +2,22 @@ import { USER_ROLES } from '@proton/shared/lib/constants';
 import { SubscriptionPlatform } from '@proton/shared/lib/payments/subscription/constants';
 import { buildUser } from '@proton/shared/testing/buildUser';
 
+import { buildEntitlementCatalog } from '../../testing/buildEntitlementCatalog';
 import { buildSubscription } from '../../testing/buildSubscription';
 import { usersWhoCannotReadSubscriptions } from '../../testing/usersWhoCannotReadSubscriptions';
 import { ADDON_NAMES, COUPON_CODES, CYCLE, FREE_SUBSCRIPTION, PLANS, PLAN_NAMES } from '../constants';
+import { EntitlementName } from '../entitlements/entitlement-names';
 import type { PlanIDs } from '../interface';
 import { FREE_PLAN } from './freePlans';
 import {
+    canStartSelfServeTrial,
     getAutoCoupon,
     getCodes,
     getAppliedOffer,
+    getFallbackCoupon,
     getSoonestEndingSubscription,
     getSubscriptionPlanTitle,
     getSubscriptionPlanTitles,
-    hasBlackFriday2026Coupon,
     hasPassLaunchOffer,
     isAddonDowngrade,
     isModifyingPaidSubscriptionSelection,
@@ -24,7 +27,7 @@ import {
 } from './helpers';
 import { isManagedExternally } from './helpers/external-management';
 import { getPlanIDs } from './helpers/plan-ids';
-import type { Subscription } from './interface';
+import type { Subscription, SubscriptionEstimation } from './interface';
 
 describe('getSubscriptionPlanTitle', () => {
     it('should return plan title and name for a paid user with subscription', () => {
@@ -470,15 +473,15 @@ describe('getAutoCoupon', () => {
     const currency = 'EUR';
 
     describe('auto-assigns coupon when none provided', () => {
-        it('assigns VPN_INTRO_2025 for VPN2024 on yearly cycle', () => {
+        it('assigns VPNINTRO449349 for VPN2024 on yearly cycle', () => {
             expect(getAutoCoupon({ planIDs: { [PLANS.VPN2024]: 1 }, cycle: CYCLE.YEARLY, currency })).toBe(
-                COUPON_CODES.VPN_INTRO_2025
+                COUPON_CODES.VPNINTRO449349
             );
         });
 
-        it('assigns VPN_INTRO_2025 for VPN2024 on two-years cycle', () => {
+        it('assigns VPNINTRO449349 for VPN2024 on two-years cycle', () => {
             expect(getAutoCoupon({ planIDs: { [PLANS.VPN2024]: 1 }, cycle: CYCLE.TWO_YEARS, currency })).toBe(
-                COUPON_CODES.VPN_INTRO_2025
+                COUPON_CODES.VPNINTRO449349
             );
         });
 
@@ -540,7 +543,7 @@ describe('getAutoCoupon', () => {
     });
 
     describe('overrides stale coupon when plan has changed', () => {
-        it('replaces VPNPASSINTRO2026 with VPN_INTRO_2025 when switching to VPN2024', () => {
+        it('replaces VPNPASSINTRO2026 with VPNINTRO449349 when switching to VPN2024', () => {
             expect(
                 getAutoCoupon({
                     planIDs: { [PLANS.VPN2024]: 1 },
@@ -548,7 +551,7 @@ describe('getAutoCoupon', () => {
                     currency,
                     coupon: COUPON_CODES.VPNPASSINTRO2026,
                 })
-            ).toBe(COUPON_CODES.VPN_INTRO_2025);
+            ).toBe(COUPON_CODES.VPNINTRO449349);
         });
 
         it('replaces VPN_INTRO_2025 with VPNPASSINTRO2026 when switching to VPN_PASS_BUNDLE', () => {
@@ -558,6 +561,17 @@ describe('getAutoCoupon', () => {
                     cycle: CYCLE.YEARLY,
                     currency,
                     coupon: COUPON_CODES.VPN_INTRO_2025,
+                })
+            ).toBe(COUPON_CODES.VPNPASSINTRO2026);
+        });
+
+        it('replaces VPNINTRO449349 with VPNPASSINTRO2026 when switching to VPN_PASS_BUNDLE', () => {
+            expect(
+                getAutoCoupon({
+                    planIDs: { [PLANS.VPN_PASS_BUNDLE]: 1 },
+                    cycle: CYCLE.YEARLY,
+                    currency,
+                    coupon: COUPON_CODES.VPNINTRO449349,
                 })
             ).toBe(COUPON_CODES.VPNPASSINTRO2026);
         });
@@ -584,6 +598,92 @@ describe('getAutoCoupon', () => {
     });
 });
 
+describe('getFallbackCoupon', () => {
+    const refusedCheck = (
+        requestData: Partial<SubscriptionEstimation['requestData']> = {},
+        response: Partial<Pick<SubscriptionEstimation, 'Coupon' | 'Gift' | 'OfferName'>> = {}
+    ): Pick<SubscriptionEstimation, 'Coupon' | 'Gift' | 'OfferName' | 'requestData'> => ({
+        Coupon: null,
+        ...response,
+        requestData: {
+            Plans: { [PLANS.VPN2024]: 1 },
+            Cycle: CYCLE.YEARLY,
+            Currency: 'PLN',
+            Codes: [COUPON_CODES.VPN_INTRO_2025],
+            ...requestData,
+        },
+    });
+
+    it('falls back to VPNINTRO449349 when the coupon of a VPN Plus 12 months check is refused', () => {
+        expect(getFallbackCoupon(refusedCheck())).toBe(COUPON_CODES.VPNINTRO449349);
+    });
+
+    it('falls back to VPNINTRO449349 when the coupon of a VPN Plus 24 months check is refused', () => {
+        expect(getFallbackCoupon(refusedCheck({ Cycle: CYCLE.TWO_YEARS }))).toBe(COUPON_CODES.VPNINTRO449349);
+    });
+
+    it('falls back to VPNPASSINTRO2026 when the coupon of a VPN + Pass 12 months check is refused', () => {
+        expect(getFallbackCoupon(refusedCheck({ Plans: { [PLANS.VPN_PASS_BUNDLE]: 1 } }))).toBe(
+            COUPON_CODES.VPNPASSINTRO2026
+        );
+    });
+
+    it('falls back when an unknown code is refused', () => {
+        expect(getFallbackCoupon(refusedCheck({ Codes: ['NOSUCHCOUPON'] }))).toBe(COUPON_CODES.VPNINTRO449349);
+    });
+
+    it('keeps the result when the requested coupon applied', () => {
+        expect(
+            getFallbackCoupon(
+                refusedCheck(
+                    {},
+                    {
+                        Coupon: {
+                            Code: COUPON_CODES.VPN_INTRO_2025,
+                            Description: 'Intro',
+                            MaximumRedemptionsPerUser: 1,
+                        },
+                    }
+                )
+            )
+        ).toBeUndefined();
+    });
+
+    it('has no fallback for a monthly VPN Plus check, which has no default coupon', () => {
+        expect(getFallbackCoupon(refusedCheck({ Cycle: CYCLE.MONTHLY }))).toBeUndefined();
+    });
+
+    it('has no fallback for a plan without a default coupon', () => {
+        expect(getFallbackCoupon(refusedCheck({ Plans: { [PLANS.MAIL]: 1 } }))).toBeUndefined();
+    });
+
+    it('has no fallback for a trial check', () => {
+        expect(getFallbackCoupon(refusedCheck({ IsTrial: true }))).toBeUndefined();
+    });
+
+    it('has no fallback when an offer applied', () => {
+        expect(getFallbackCoupon(refusedCheck({ Offer: 'SUMMITDEAL' }, { OfferName: 'SUMMITDEAL' }))).toBeUndefined();
+    });
+
+    it('has no fallback when a gift code applied', () => {
+        expect(getFallbackCoupon(refusedCheck({}, { Gift: 500 }))).toBeUndefined();
+    });
+
+    it('has no fallback when no code was requested', () => {
+        expect(getFallbackCoupon(refusedCheck({ Codes: [] }))).toBeUndefined();
+    });
+
+    it('falls back to the default alone when a refused coupon was sent before it, as the backend then applies neither', () => {
+        expect(
+            getFallbackCoupon(refusedCheck({ Codes: [COUPON_CODES.VPN_INTRO_2025, COUPON_CODES.VPNINTRO449349] }))
+        ).toBe(COUPON_CODES.VPNINTRO449349);
+    });
+
+    it('has no fallback when the default coupon itself was refused, so it never checks it twice', () => {
+        expect(getFallbackCoupon(refusedCheck({ Codes: [COUPON_CODES.VPNINTRO449349] }))).toBeUndefined();
+    });
+});
+
 describe('isAddonDowngrade', () => {
     const withMembers = (quantity: number) =>
         buildSubscription({ [PLANS.BUNDLE_PRO_2024]: 1, [ADDON_NAMES.MEMBER_BUNDLE_PRO_2024]: quantity });
@@ -599,41 +699,6 @@ describe('isAddonDowngrade', () => {
     it('is false for an unchanged or increased addon quantity', () => {
         expect(isAddonDowngrade(withMembers(2), withMembers(2))).toBe(false);
         expect(isAddonDowngrade(withMembers(2), withMembers(5))).toBe(false);
-    });
-});
-
-describe('hasBlackFriday2026Coupon', () => {
-    it.each([
-        COUPON_CODES.BLACK_FRIDAY_2026_NEW,
-        COUPON_CODES.BLACK_FRIDAY_2026_BUNDLE,
-        COUPON_CODES.BLACK_FRIDAY_2026_PARTNERS,
-        COUPON_CODES.BLACK_FRIDAY_2026_BUSINESS,
-        COUPON_CODES.BLACK_FRIDAY_2026_TRIAL,
-        COUPON_CODES.BLACK_FRIDAY_2026_NEW_CS,
-        COUPON_CODES.BLACK_FRIDAY_2026_BUNDLE_CS,
-        COUPON_CODES.BLACK_FRIDAY_2026_PARTNERS_CS,
-        COUPON_CODES.BLACK_FRIDAY_2026_BUSINESS_CS,
-        COUPON_CODES.BLACK_FRIDAY_2026_TRIAL_CS,
-    ])('is true for %s', (couponCode) => {
-        expect(hasBlackFriday2026Coupon(buildSubscription(PLANS.BUNDLE, { CouponCode: couponCode }))).toBe(true);
-    });
-
-    it('matches the coupon regardless of case', () => {
-        expect(hasBlackFriday2026Coupon(buildSubscription(PLANS.BUNDLE, { CouponCode: 'bf2026newcs' }))).toBe(true);
-    });
-
-    it('is false for a coupon from another campaign', () => {
-        expect(hasBlackFriday2026Coupon(buildSubscription(PLANS.BUNDLE, { CouponCode: 'JUNE26BUNDLESALE' }))).toBe(
-            false
-        );
-    });
-
-    it('is false when the subscription has no coupon', () => {
-        expect(hasBlackFriday2026Coupon(buildSubscription(PLANS.BUNDLE, { CouponCode: null }))).toBe(false);
-    });
-
-    it('is false for a free subscription', () => {
-        expect(hasBlackFriday2026Coupon(FREE_SUBSCRIPTION)).toBe(false);
     });
 });
 
@@ -721,5 +786,38 @@ describe('getAppliedOffer', () => {
 
     it('returns no offer when there is no check result', () => {
         expect(getAppliedOffer(undefined)).toBeUndefined();
+    });
+});
+
+describe('canStartSelfServeTrial', () => {
+    const entitlementCatalog = buildEntitlementCatalog(
+        {
+            [PLANS.BUNDLE_PRO_2024]: [EntitlementName.Business],
+            [PLANS.BUNDLE_BIZ_2025]: [EntitlementName.Business, EntitlementName.LumoCredits],
+            [PLANS.LUMO_BUSINESS]: [EntitlementName.Business, EntitlementName.LumoCredits],
+        },
+        {
+            [ADDON_NAMES.MEMBER_BUNDLE_PRO_2024]: [],
+            [ADDON_NAMES.LUMO_BUNDLE_PRO_2024]: [EntitlementName.LumoCredits],
+        }
+    );
+
+    it.each([
+        ['Workspace Standard with members', { [PLANS.BUNDLE_PRO_2024]: 1, [ADDON_NAMES.MEMBER_BUNDLE_PRO_2024]: 4 }],
+        ['Workspace Standard with 0 Lumo seats', { [PLANS.BUNDLE_PRO_2024]: 1, [ADDON_NAMES.LUMO_BUNDLE_PRO_2024]: 0 }],
+    ])('allows the trial on %s', (_, planIDs) => {
+        expect(canStartSelfServeTrial(entitlementCatalog, planIDs)).toBe(true);
+    });
+
+    it.each([
+        ['Lumo Pro', { [PLANS.LUMO_BUSINESS]: 1 }],
+        ['Workspace Premium', { [PLANS.BUNDLE_BIZ_2025]: 1 }],
+        ['Workspace Standard with 1 Lumo seat', { [PLANS.BUNDLE_PRO_2024]: 1, [ADDON_NAMES.LUMO_BUNDLE_PRO_2024]: 1 }],
+    ])('refuses the trial on %s, which grants Lumo credits', (_, planIDs) => {
+        expect(canStartSelfServeTrial(entitlementCatalog, planIDs)).toBe(false);
+    });
+
+    it('allows the trial when the catalog is not loaded', () => {
+        expect(canStartSelfServeTrial(undefined, { [PLANS.LUMO_BUSINESS]: 1 })).toBe(true);
     });
 });

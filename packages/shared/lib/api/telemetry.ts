@@ -52,8 +52,6 @@ export enum TelemetryMeasurementGroups {
     mailExpandBlockquotes = 'mail.web.expand_blockquotes',
     categoriesView = 'mail.any.categories_view',
     mailOnboarding = 'mail.any.signup_onboarding',
-    /** Temporary (DAWG-99): validates the unauthenticated to authenticated switch of the signup. Replaced by `mailOnboarding` once Data confirms. */
-    mailSignupOnboardingPoc = 'mail.any.signup_onboarding_account_poc',
     passNudge = 'mail.web.pass_nudge',
     /** Shared with mobile clients: compares Encrypted Search (searchVersion 'v1') against Content Search (searchVersion 'v2') */
     contentSearch = 'mail.any.search',
@@ -90,6 +88,7 @@ export enum TelemetryMeasurementGroups {
     docsSuggestions = 'common.web.suggestions',
     docsHomepage = 'drive.docs.homepage',
     docsEditor = 'drive.docs.editor',
+    docsSheetsEditor = 'drive.docs.sheets_editor',
     /** Vpn TV */
     vpnTv = 'vpn.any.tv_signin',
     vpnAlwaysOnPolicy = 'vpn.web.always_on_policy',
@@ -111,9 +110,11 @@ export enum TelemetryMailTrial2024UpsellModal {
 }
 
 export enum TelemetryMailOnboardingEvents {
+    flowShown = 'flow_shown',
     stepLoad = 'step_load',
     stepCompleted = 'step_completed',
     stepInteracted = 'step_interacted',
+    stepFailed = 'step_failed',
     flowFinished = 'flow_finished',
     flowDismissed = 'flow_dismissed',
 }
@@ -212,6 +213,7 @@ export enum TelemetryMeetActionsEvents {
     connection_lost_modal_shown = 'connection_lost_modal_shown',
     connection_lost_modal_answered = 'connection_lost_modal_answered',
     audio_playback_recovered = 'audio_playback_recovered',
+    audio_playback_recovery_failed = 'audio_playback_recovery_failed',
 }
 
 export enum TelemetryMeetDashboardEvents {
@@ -539,6 +541,18 @@ export enum TelemetryDocsEditorEvents {
     odt_version_downloaded = 'odt.version_downloaded',
     theme_in_use = 'theme.in_use',
     theme_changed = 'theme.changed',
+    document_created = 'document.created',
+    file_downloaded = 'file.downloaded',
+}
+
+export enum TelemetryDocsSheetsEditorEvents {
+    spreadsheet_created = 'spreadsheet.created',
+    file_downloaded = 'file.downloaded',
+    /** Sent by the Sheets editor (`@proton-docs/sheets-editor`'s `reportTelemetry`) */
+    spreadsheet_opened = 'spreadsheet.opened',
+    spreadsheet_edited = 'spreadsheet.edited',
+    feature_used = 'feature.used',
+    file_imported = 'file.imported',
 }
 
 export enum TelemetryDocsHomepageEvents {
@@ -658,9 +672,14 @@ export enum TelemetryComposerBookingsEvents {
 }
 
 export enum TelemetryMailBYOEInboxCleanupEvents {
+    mailingListsSpotlightShown = 'mailing_lists_spotlight_shown',
+    mailingListsSpotlightClicked = 'mailing_lists_spotlight_clicked',
     cleanupShown = 'cleanup_shown',
     cleanupClosed = 'cleanup_closed',
     successShown = 'success_shown',
+    aliasSpotlightShown = 'alias_spotlight_shown',
+    aliasSpotlightClicked = 'alias_spotlight_clicked',
+    aliasCreated = 'alias_created',
 }
 
 export enum TelemetryPassExtensionEvents {
@@ -779,6 +798,7 @@ export type TelemetryEvents =
     | TelemetryInboxDestkopEvents
     | TelemetryDocsEvents
     | TelemetryDocsEditorEvents
+    | TelemetryDocsSheetsEditorEvents
     | TelemetryDocsHomepageEvents
     | TelemetryCalendarClientEvents
     | TelemetryCalendarVideoConferencing

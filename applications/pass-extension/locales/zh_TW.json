@@ -658,8 +658,14 @@
       "Set access level": [
         "設定存取層級"
       ],
+      "Set expiration time": [
+        "設定到期時間"
+      ],
       "Set extra password": [
         "設定第二密碼"
+      ],
+      "Set up offline access": [
+        "設定離線存取"
       ],
       "Setup 2FA": [
         "設定兩步驟驗證"
@@ -1102,9 +1108,6 @@
       ],
       "Expiration must be between 1 hour and 1 year": [
         "過期時間必須介於 1 小時到 1 年之間"
-      ],
-      "Failed loading group members": [
-        "無法再入群組成員"
       ],
       "Failed removing the invite.": [
         "移除邀請失敗。"
@@ -2040,9 +2043,6 @@
       ],
       "Expires in": [
         "於 到期"
-      ],
-      "Expires in ${ remainingTime }": [
-        "將於${ remainingTime }過期"
       ],
       "Expires on ${ formattedDate }": [
         "將於 ${ formattedDate } 過期"
@@ -3362,6 +3362,9 @@
       "Email or username": [
         "電郵位址或使用者名稱"
       ],
+      "Email suggestions": [
+        "電子郵件建議"
+      ],
       "Empty trash": [
         "清空垃圾桶"
       ],
@@ -4006,6 +4009,9 @@
       ],
       "Tier/Status": [
         "等級/狀態"
+      ],
+      "Time": [
+        "時間"
       ],
       "Title": [
         "標題"
@@ -4663,6 +4669,28 @@
         "淺色"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours }小時"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5小時"
+      ],
+      "${ minutes } min": [
+        "${ minutes }分鐘"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours }小時"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5小時"
+      ],
+      "${ minutes } minute": [
+        "${ minutes }分鐘"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "${ BRAND_NAME } 個電郵位址"
@@ -5075,9 +5103,6 @@
       "Select the default domain for aliases": [
         "選取別名的預設網域"
       ],
-      "Set access level": [
-        "設定存取層級"
-      ],
       "Set extra password": [
         "設定第二密碼"
       ],
@@ -5086,6 +5111,9 @@
       ],
       "Set up 2FA for more security": [
         "為更好安全設定雙重驗證"
+      ],
+      "Set up offline access": [
+        "設定離線存取"
       ],
       "Settings": [
         "設定"

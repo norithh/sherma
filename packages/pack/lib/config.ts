@@ -78,6 +78,8 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
 
     const protonPackOptions: Partial<ProtonPackOptions> = JSON.parse(envArguments.protonPackOptions);
 
+    const fallbackVersion = protonPackOptions.versionScheme === 'semver' ? '5.999.999' : '5.0.999.999';
+
     const appData: WebpackOptions['appData'] = {
         api: protonPackOptions.api || `https://${appName.replaceAll(/proton-|-settings/g, '')}.proton.black`,
         apiProxy: protonPackOptions.apiProxy || false,
@@ -90,7 +92,7 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
         version:
             protonPackOptions.version ||
             getVersionNumberFromTag(process.env.CI_COMMIT_TAG || getGitTagVersion(appName)) ||
-            '5.0.999.999',
+            fallbackVersion,
     };
 
     const buildData: WebpackOptions['buildData'] = {
@@ -100,8 +102,7 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
         version: appData.version,
     };
 
-    // No logical SCSS is opt-out, to make code easier in config the option is reversed
-    const logicalScss = !protonPackOptions.noLogicalScss;
+    const convertLogicalCss = protonPackOptions.convertLogicalCss ?? false;
 
     const defineWebpackConfig: WebpackOptions['defineWebpackConfig'] = {
         API_URL: !appData.apiProxy && appData.api ? appData.api : '/api',
@@ -113,7 +114,7 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
         COMMIT: buildData.commit,
         DATE_VERSION: buildData.date,
         LOCALES: LOCALES,
-        LOGICAL_SCSS: logicalScss,
+        LOGICAL_SCSS: !convertLogicalCss,
         SENTRY_DESKTOP_DSN: appData.sentryDesktopDsn ?? '',
         SENTRY_DSN: appData.sentryDsn,
         SSO_URL: appData.sso,
@@ -139,8 +140,7 @@ export const getWebpackOptions = (envArguments: WebpackEnvArguments, extra: Extr
         handleSupportAndErrors: protonPackOptions.handleSupportAndErrors ?? false,
         isProduction,
         isRelease,
-        noLogicalScss: !logicalScss,
-        optimizeAssets: protonPackOptions.optimizeAssets ?? false,
+        noLogicalScss: convertLogicalCss,
         overlayErrors: protonPackOptions.overlayErrors ?? false,
         overlayRuntimeErrors: protonPackOptions.overlayRuntimeErrors ?? false,
         overlayWarnings: protonPackOptions.overlayWarnings ?? false,

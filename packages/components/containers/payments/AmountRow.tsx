@@ -1,10 +1,10 @@
 import { c } from 'ttag';
 
+import { Field } from '@proton/atoms/Field/Field';
+import { Label } from '@proton/atoms/Label/Label';
 import { PAYMENT_METHOD_TYPES } from '@proton/payments/core/constants';
 import type { Currency, PaymentStatus, PlainPaymentMethodType } from '@proton/payments/core/interface';
 
-import Field from '../../components/container/Field';
-import Label from '../../components/label/Label';
 import PaymentSelector from './PaymentSelector';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
     disableCurrencySelector: boolean;
     paymentStatus: PaymentStatus;
     presetWholeAmounts?: number[];
+    onOtherAmountInvalid?: (invalid: boolean) => void;
 }
 
 const AmountRow = ({
@@ -27,6 +28,7 @@ const AmountRow = ({
     disableCurrencySelector,
     paymentStatus,
     presetWholeAmounts,
+    onOtherAmountInvalid,
 }: Props) => {
     if (paymentMethodType === PAYMENT_METHOD_TYPES.CASH) {
         return null;
@@ -44,6 +46,7 @@ const AmountRow = ({
                     onChangeCurrency={onChangeCurrency}
                     disableCurrencySelector={disableCurrencySelector}
                     presetWholeAmounts={presetWholeAmounts}
+                    onOtherAmountInvalid={onOtherAmountInvalid}
                 />
             </Field>
         </div>

@@ -7,8 +7,13 @@ import { IcInfoCircle } from '@proton/icons/icons/IcInfoCircle';
 import { IcPlus } from '@proton/icons/icons/IcPlus';
 import { getAllFeatures } from '@proton/payments-hooks/features';
 import { getShortPlan } from '@proton/payments-hooks/features/plan';
-import { CYCLE, PLANS } from '@proton/payments/core/constants';
-import { getAvailableCurrencies, getPreferredCurrency, isRegionalCurrency } from '@proton/payments/core/currencies';
+import { type COUPON_CODES, CYCLE, PLANS } from '@proton/payments/core/constants';
+import {
+    getAvailableCurrencies,
+    getPreferredCurrency,
+    isMainCurrency,
+    isRegionalCurrency,
+} from '@proton/payments/core/currencies';
 import type {
     Currency,
     Cycle,
@@ -23,8 +28,6 @@ import { getSimplePriceString } from '@proton/payments/core/price-format';
 import { getIpPricePerMonth } from '@proton/payments/core/price-helpers';
 import {
     getAutoCoupon,
-    getCanAccessFamilyPlans,
-    getCanSubscriptionAccessDuoPlan,
     getIsB2BAudienceFromSubscription,
     getMaximumCycleForApp,
     getPlan,
@@ -73,6 +76,7 @@ import Option from '../../../components/option/Option';
 import Price from '../../../components/price/Price';
 import SelectTwo from '../../../components/selectTwo/SelectTwo';
 import { Tabs } from '../../../components/tabs/Tabs';
+import { ONE_DOLLAR_PROMO_DEFAULT_AMOUNT_DUE } from '../../../components/upsell/UpsellModal/helpers/getUpsellModalOneDollarOfferConfig';
 import CurrencySelector from '../CurrencySelector';
 import CycleSelector, { getRestrictedCycle } from '../CycleSelector';
 import { OfferPrice } from '../OfferPrice';
@@ -89,6 +93,14 @@ import useIsVisionaryUpsellEnabled from './YourPlanSectionV2/Upsells/visionary/u
 import { getAllowedCycles } from './helpers/getAllowedCycles';
 
 import './PlanSelection.scss';
+
+/** Upgrade page Mail Plus monthly experiment, MailPlusMonthlyFirst variant */
+export interface UpgradePageMailPlusMonthlyConfig {
+    /** False when the link already picks a plan or a billing period */
+    recommendMailPlusMonthly: boolean;
+    promoCoupon?: COUPON_CODES;
+    initialCycle?: Cycle;
+}
 
 export interface SelectedProductPlans {
     [Audience.B2C]: PLANS;
@@ -129,6 +141,8 @@ interface Props {
     coupon?: string;
     showShortPlan?: boolean;
     multiSubscriptionContext: MultiSubscriptionContext;
+    /** Upgrade page experiment, MailPlusMonthlyFirst variant only */
+    mailPlusMonthlyExperiment?: UpgradePageMailPlusMonthlyConfig;
 }
 
 const getCycleSelectorOptions = () => {
@@ -233,10 +247,9 @@ export function useAccessiblePlans({
     const isPassSettingsApp = app === APPS.PROTONPASS || app === APPS.PROTONAUTHENTICATOR;
     const isDriveSettingsApp = app === APPS.PROTONDRIVE || app === APPS.PROTONDOCS;
     const isWalletSettingsApp = app === APPS.PROTONWALLET;
-    const isLumoSettingsApp = app === APPS.PROTONLUMO;
+    const isLumoSettingsApp = app === APPS.PROTONLUMO || app === APPS.PROTONTRANSLATE;
     const isMeetSettingsApp = app === APPS.PROTONMEET;
     const isGenericSettingsApp = app === APPS.PROTONACCOUNT;
-    const isNewB2BPlanEnabled = useFlag('NewProtonBusinessBundlePlans');
     const isPassSimpleLoginLifetimeEnabled = useFlag('PassSimpleLoginLifetimeOffer');
     const isLumoPlans2026Enabled = useFlag('LumoPlans2026');
     const showsLumoPlans2026 = isLumoSettingsApp && isLumoPlans2026Enabled;
@@ -249,8 +262,6 @@ export function useAccessiblePlans({
         subscription,
         visionaryPlan: plansMap[PLANS.VISIONARY],
     });
-
-    const canAccessDuoPlan = getCanSubscriptionAccessDuoPlan(subscription);
 
     const enabledProductB2CPlanNames = (
         isGenericSettingsApp
@@ -277,11 +288,7 @@ export function useAccessiblePlans({
         const canChangeToLumoPlus = getCanChangeToLumoPlus(subscription, multiSubscriptionContext);
         const showPlusPlan = plusPlan?.Name !== PLANS.LUMO || canChangeToLumoPlus;
 
-        return filterPlans([
-            showPlusPlan ? plusPlan : null,
-            plansMap[PLANS.BUNDLE],
-            canAccessDuoPlan ? plansMap[PLANS.DUO] : null,
-        ]);
+        return filterPlans([showPlusPlan ? plusPlan : null, plansMap[PLANS.BUNDLE], plansMap[PLANS.DUO]]);
     }
 
     let IndividualPlans: Plan[] = [];
@@ -290,11 +297,7 @@ export function useAccessiblePlans({
     const isWalletIndividualPlans = isWalletSettingsApp && walletIndividualPlans.length !== 0;
 
     if (isGenericSettingsApp) {
-        IndividualPlans = filterPlans([
-            plansMap[PLANS.BUNDLE],
-            canAccessDuoPlan ? plansMap[PLANS.DUO] : null,
-            plansMap[PLANS.FAMILY],
-        ]);
+        IndividualPlans = filterPlans([plansMap[PLANS.BUNDLE], plansMap[PLANS.DUO], plansMap[PLANS.FAMILY]]);
     } else if (isWalletIndividualPlans) {
         IndividualPlans = walletIndividualPlans;
     } else if (isMeetSettingsApp) {
@@ -313,15 +316,11 @@ export function useAccessiblePlans({
         hasPassFamily(subscription);
 
     let FamilyPlans: Plan[] = [];
-    if (getCanAccessFamilyPlans(subscription) && showsLumoPlans2026) {
+    if (showsLumoPlans2026) {
+        FamilyPlans = filterPlans([plansMap[PLANS.DUO], plansMap[PLANS.FAMILY], plansMap[PLANS.VISIONARY]]);
+    } else if (!isMeetSettingsApp && !isGenericSettingsApp) {
         FamilyPlans = filterPlans([
-            canAccessDuoPlan ? plansMap[PLANS.DUO] : null,
-            plansMap[PLANS.FAMILY],
-            plansMap[PLANS.VISIONARY],
-        ]);
-    } else if (getCanAccessFamilyPlans(subscription) && !isMeetSettingsApp && !isGenericSettingsApp) {
-        FamilyPlans = filterPlans([
-            canAccessDuoPlan && !canAccessPassFamilyPlan ? plansMap[PLANS.DUO] : null,
+            !canAccessPassFamilyPlan ? plansMap[PLANS.DUO] : null,
             canAccessPassFamilyPlan ? plansMap[PLANS.PASS_FAMILY] : null,
             plansMap[PLANS.FAMILY],
             showsVisionaryUpsell ? plansMap[PLANS.VISIONARY] : null,
@@ -360,7 +359,7 @@ export function useAccessiblePlans({
     const meetB2BPlans = filterPlans([
         hasMeet(subscription) ? null : plansMap[PLANS.MEET_BUSINESS],
         plansMap[PLANS.BUNDLE_PRO_2024],
-        isNewB2BPlanEnabled ? plansMap[PLANS.BUNDLE_BIZ_2025] : null,
+        plansMap[PLANS.BUNDLE_BIZ_2025],
     ]);
 
     // Workspace Standard and Workspace Premium
@@ -409,9 +408,7 @@ export function useAccessiblePlans({
             return genericB2BPlans;
         }
 
-        const plans = isNewB2BPlanEnabled
-            ? [plansMap[PLANS.MAIL_PRO], plansMap[PLANS.BUNDLE_PRO_2024], plansMap[PLANS.BUNDLE_BIZ_2025]]
-            : [plansMap[PLANS.MAIL_PRO], plansMap[PLANS.MAIL_BUSINESS], plansMap[PLANS.BUNDLE_PRO_2024]];
+        const plans = [plansMap[PLANS.MAIL_PRO], plansMap[PLANS.BUNDLE_PRO_2024], plansMap[PLANS.BUNDLE_BIZ_2025]];
 
         return filterPlans(plans);
     })();
@@ -535,6 +532,7 @@ const PlanSelection = (props: Props) => {
         multiSubscriptionContext,
         showShortPlan,
         paymentStatus,
+        mailPlusMonthlyExperiment,
     } = props;
 
     // strict plans map doens't have plan fallback if currency is missing. If there is no plan for specified currency,
@@ -560,7 +558,7 @@ const PlanSelection = (props: Props) => {
     });
 
     const isMeetSettingsApp = app === APPS.PROTONMEET;
-    const isLumoSettingsApp = app === APPS.PROTONLUMO;
+    const isLumoSettingsApp = app === APPS.PROTONLUMO || app === APPS.PROTONTRANSLATE;
 
     const isTabShown = (tabAudience: Audience, tabPlans: Plan[]) =>
         tabPlans.length > 0 && availableCurrenciesByAudience[tabAudience].length > 0;
@@ -593,8 +591,6 @@ const PlanSelection = (props: Props) => {
     // extra carefull and keep it limited to the pass app only for now. If that's ok then renderCycleSelector can be set
     // to always true.
     const renderCycleSelector = isFreeSubscription || trial || isPassSettingsApp;
-
-    const isNewB2BPlanEnabled = useFlag('NewProtonBusinessBundlePlans');
 
     const maximumCycle: Cycle | undefined = getMaximumCycle(maybeMaximumCycle, audience, app, currency);
 
@@ -644,9 +640,13 @@ const PlanSelection = (props: Props) => {
         PLANS.FAMILY,
     ].filter(isTruthy);
 
-    const b2bRecommendedPlans = [PLANS.BUNDLE_PRO, PLANS.BUNDLE_PRO_2024].concat(
-        isNewB2BPlanEnabled ? [PLANS.BUNDLE_BIZ_2025] : []
-    );
+    // Only 1 month recommends Mail Plus; other billing periods keep today's recommendation
+    const individualRecommendedPlans =
+        mailPlusMonthlyExperiment?.recommendMailPlusMonthly && restrictedCycle === CYCLE.MONTHLY
+            ? [PLANS.MAIL]
+            : b2cRecommendedPlans;
+
+    const b2bRecommendedPlans = [PLANS.BUNDLE_PRO, PLANS.BUNDLE_PRO_2024, PLANS.BUNDLE_BIZ_2025];
     const hasRecommended = new Set<Audience>();
 
     const getRequiresDedicatedServer = (plan: Plan) => {
@@ -759,6 +759,42 @@ const PlanSelection = (props: Props) => {
             />
         );
 
+        const showsMailPlusPromoPrice =
+            !!mailPlusMonthlyExperiment?.promoCoupon &&
+            audience === Audience.B2C &&
+            plan.Name === PLANS.MAIL &&
+            cycle === CYCLE.MONTHLY;
+
+        const getMailPlusPromoPrice: HocPrice = (props) => {
+            const promoSuffix = c('Cycle').t`for the first month`;
+
+            // The promo is 1 in every main currency, so only regional currencies wait for the backend price
+            if (isMainCurrency(plan.Currency)) {
+                return (
+                    <Price {...props} currency={plan.Currency} suffix={promoSuffix}>
+                        {ONE_DOLLAR_PROMO_DEFAULT_AMOUNT_DUE}
+                    </Price>
+                );
+            }
+
+            return (
+                <OfferPrice
+                    key={`${plan.Name}-${plan.Currency}-${cycle}-${plan.ID}-${audience}-promo`}
+                    planToCheck={{
+                        planIDs: {
+                            [plan.Name]: 1,
+                        },
+                        cycle,
+                        currency: plan.Currency,
+                        coupon: mailPlusMonthlyExperiment?.promoCoupon,
+                        groupId: 'upgrade-page-mail-plus-promo',
+                    }}
+                    {...props}
+                    couponAppliedSuffix={promoSuffix}
+                />
+            );
+        };
+
         const featuresElement =
             mode === 'settings' ||
             mode === 'upsell-modal' ||
@@ -812,7 +848,7 @@ const PlanSelection = (props: Props) => {
                 }
                 disabled={loading}
                 key={plan.ID}
-                getPrice={getPrice}
+                getPrice={showsMailPlusPromoPrice ? getMailPlusPromoPrice : getPrice}
                 features={featuresElement}
                 onSelect={(planName) => {
                     onChangePlanIDs(
@@ -856,7 +892,7 @@ const PlanSelection = (props: Props) => {
                             data-testid="b2c-plan"
                         >
                             {IndividualPlans.map((plan) =>
-                                renderPlanCard(plan, Audience.B2C, b2cRecommendedPlans, IndividualPlans)
+                                renderPlanCard(plan, Audience.B2C, individualRecommendedPlans, IndividualPlans)
                             )}
                         </div>
                     )}
@@ -930,14 +966,22 @@ const PlanSelection = (props: Props) => {
         </div>
     );
 
+    const cycleSelectorProps = {
+        mode: 'buttons' as const,
+        cycle: restrictedCycle,
+        disabled: loading,
+        minimumCycle: maybeMinimumCycle,
+        maximumCycle,
+        options: cycleSelectorOptions,
+    };
+
     const currencySelectorRow = (
         <div className="flex justify-space-between flex-column md:flex-row">
             <div className="hidden lg:inline-block visibility-hidden">{currencyItem}</div>
             <div className="flex justify-center w-full lg:w-auto">
                 {renderCycleSelector && (
                     <CycleSelector
-                        mode="buttons"
-                        cycle={restrictedCycle}
+                        {...cycleSelectorProps}
                         lifetimeSelected={lifetimeSelected}
                         onSelect={(cycle) => {
                             if (cycle === 'lifetime') {
@@ -948,10 +992,6 @@ const PlanSelection = (props: Props) => {
                             setLifetimeSelected(false);
                             onChangeCycle(cycle);
                         }}
-                        disabled={loading}
-                        minimumCycle={maybeMinimumCycle}
-                        maximumCycle={maximumCycle}
-                        options={cycleSelectorOptions}
                         additionalOptions={
                             isPassLifetimeEligible
                                 ? [
@@ -996,28 +1036,64 @@ const PlanSelection = (props: Props) => {
         return tabIndex !== -1 ? tabIndex : 0;
     };
 
+    const audienceTabsProps = {
+        value: audienceToTabNumber(audience),
+        onChange: (tabNumber: number) => {
+            const newAudience = tabNumberToAudience(tabNumber);
+            onChangeAudience(newAudience);
+
+            const newCurrency = getCurrencyForNewTab({
+                currency,
+                tabPlans: tabs[tabNumber].plans,
+                plans,
+                paymentStatus,
+                user,
+                multiSubscriptionContext,
+            });
+            if (newCurrency) {
+                onChangeCurrency(newCurrency);
+            }
+        },
+        tabs,
+    };
+
+    if (mailPlusMonthlyExperiment) {
+        return (
+            <div className="mb-6">
+                <Tabs
+                    {...audienceTabsProps}
+                    className="flex flex-wrap items-center gap-4"
+                    navContainerClassName="lg-text-nowrap"
+                    contentClassName="w-full"
+                    gap={
+                        <div
+                            className="flex flex-wrap items-center justify-end gap-4 ml-auto"
+                            data-testid="plan-selection-header-controls"
+                        >
+                            {renderCycleSelector && (
+                                <CycleSelector
+                                    {...cycleSelectorProps}
+                                    onSelect={(newCycle) => {
+                                        // Pass Lifetime is only offered in the Pass dashboard, never in this variant
+                                        if (newCycle !== 'lifetime') {
+                                            onChangeCycle(newCycle);
+                                        }
+                                    }}
+                                />
+                            )}
+                            {currencyItem}
+                        </div>
+                    }
+                />
+            </div>
+        );
+    }
+
     return (
         <>
             <div className="mb-6">
                 <Tabs
-                    value={audienceToTabNumber(audience)}
-                    onChange={(tabNumber) => {
-                        const newAudience = tabNumberToAudience(tabNumber);
-                        onChangeAudience(newAudience);
-
-                        const newCurrency = getCurrencyForNewTab({
-                            currency,
-                            tabPlans: tabs[tabNumber].plans,
-                            plans,
-                            paymentStatus,
-                            user,
-                            multiSubscriptionContext,
-                        });
-                        if (newCurrency) {
-                            onChangeCurrency(newCurrency);
-                        }
-                    }}
-                    tabs={tabs}
+                    {...audienceTabsProps}
                     fullWidth={true}
                     containerClassName="inline-block"
                     navContainerClassName="text-center lg-text-nowrap"

@@ -6,13 +6,12 @@
 enum AccountB2BFeatureFlag {
     AccountSettingsUserDisableFE = 'AccountSettingsUserDisableFE',
     AdminConsoleSurvey = 'AdminConsoleSurvey',
-    AdminRoleMVP = 'AdminRoleMVP',
     AdminRolesWithMSP = 'AdminRolesWithMSP',
+    CustomAdminRoles = 'CustomAdminRoles',
     DataRetentionPolicy = 'DataRetentionPolicy',
     MembersRemote = 'MembersRemote',
     MspV2 = 'MspV2',
     SsoForPbs = 'SsoForPbs',
-    SsoMemberEmailChange = 'SsoMemberEmailChange',
     SyncOwnerRoleClientKillSwitch = 'SyncOwnerRoleClientKillSwitch',
     UserGroupsGroupOwner = 'UserGroupsGroupOwner',
     UserGroupsScimGroups = 'UserGroupsScimGroups',
@@ -20,6 +19,8 @@ enum AccountB2BFeatureFlag {
 
 enum AccountCryptoFeatureFlag {
     CryptoPostQuantumOptIn = 'CryptoPostQuantumOptIn',
+    // Spotlight leading users to turn on post-quantum protection (child of 'CryptoPostQuantumOptIn')
+    CryptoPostQuantumOptInSpotlight = 'CryptoPostQuantumOptInSpotlight',
     SocialRecoverySklDisabled = 'SocialRecoverySklDisabled',
 }
 
@@ -33,7 +34,7 @@ enum AccountFeatureFlag {
     MemberResetLink = 'MemberResetLink',
     MemberResetSendReminder = 'MemberResetSendReminder',
     PassAccountNewOnboarding = 'PassAccountNewOnboarding',
-    PassB2BSignupAutoTrial = 'PassB2BSignupAutoTrial',
+    PassCompromisedPasswordsReport = 'PassCompromisedPasswordsReport',
     PassPolicyStorePasskey = 'PassPolicyStorePasskey',
     PassPolicyStoreTotp = 'PassPolicyStoreTotp',
     PassTrialOffer = 'PassTrialOffer',
@@ -45,7 +46,6 @@ enum AccountFeatureFlag {
     VpnBitcoinPaymentMethod = 'VpnBitcoinPaymentMethod',
     VPNDashboard = 'VPNDashboard',
     VpnDashboardVisionaryUpsell = 'VpnDashboardVisionaryUpsell',
-    VPNReferralWithoutTrial = 'VPNReferralWithoutTrial',
 }
 
 enum AccountMSAFeatureFlag {
@@ -70,6 +70,7 @@ type AccountProjectFeatureFlag =
     | `${AccountVPNFeatureFlag}`;
 
 enum ActivationFeatureFlag {
+    BYOEFreeTrial = 'BYOEFreeTrial',
     MaintenanceImporter = 'MaintenanceImporter',
 }
 
@@ -83,10 +84,17 @@ enum AdminFeatureFlag {
     UserSecurityModal = 'UserSecurityModal',
 }
 
+enum B2BAdminConsoleFeatureFlag {
+    ConsoleOverviewCharts = 'ConsoleOverviewCharts',
+    ConsolePrototypeStyles = 'ConsolePrototypeStyles',
+    OrganizationConsoleWidgets = 'OrganizationConsoleWidgets',
+}
+
 export enum CalendarFeatureFlag {
     CalendarEventsPrefetch = 'CalendarEventsPrefetch',
     CalendarMetrics = 'CalendarMetrics',
     EditSingleOccurrenceWeb = 'EditSingleOccurrenceWeb',
+    NGCUpliftCalendar = 'NGCUpliftCalendar',
     NGCWebAccess = 'NGCWebAccess',
 }
 
@@ -101,16 +109,10 @@ export enum CommonFeatureFlag {
     AuthenticatorSettingsEnabled = 'AuthenticatorSettingsEnabled',
     AutoAddMeetingLink = 'AutoAddMeetingLink',
     AvatarColorWeb = 'AvatarColorWeb',
+    AvatarColorWebUserDropDown = 'AvatarColorWebUserDropDown',
     B2BAlwaysOnEnabled = 'B2BAlwaysOnEnabled',
-    B2BOnboarding = 'B2BOnboarding',
-    B2BSidebarRefreshEnabled = 'B2BSidebarRefreshEnabled',
-    BlackFriday2026DuoToFamilyOffer = 'BlackFriday2026DuoToFamilyOffer',
-    BlackFriday2026FreeToDrivePlusOffer = 'BlackFriday2026FreeToDrivePlusOffer',
-    BlackFriday2026FreeToMailPlusOffer = 'BlackFriday2026FreeToMailPlusOffer',
-    BlackFriday2026FreeToPassPlusOffer = 'BlackFriday2026FreeToPassPlusOffer',
-    BlackFriday2026FreeToUnlimitedOffer = 'BlackFriday2026FreeToUnlimitedOffer',
-    BlackFriday2026PlusToUnlimitedOffer = 'BlackFriday2026PlusToUnlimitedOffer',
-    BlackFriday2026UnlimitedToDuoOffer = 'BlackFriday2026UnlimitedToDuoOffer',
+    B2BOnboardingDisabled = 'B2BOnboardingDisabled',
+    B2BProtonSubdomains = 'B2BProtonSubdomains',
     BreachAlertsNotificationsCommon = 'BreachAlertsNotificationsCommon',
     CentralisedOffersDelivery = 'CentralisedOffersDelivery',
     CollectLogs = 'CollectLogs',
@@ -119,16 +121,15 @@ export enum CommonFeatureFlag {
     DesktopDownloadApiEnabled = 'DesktopDownloadApiEnabled',
     DisableElectronMail = 'DisableElectronMail',
     DisablePostSubscriptionB2BOnboarding = 'DisablePostSubscriptionB2BOnboarding',
-    EasySwitchB2CForDriveWeb = 'EasySwitchB2CForDriveWeb',
-    EasySwitchB2CForDriveWebNewUI = 'EasySwitchB2CForDriveWebNewUI',
+    DomainDnsLookup = 'DomainDnsLookup',
+    DriveFilePicker = 'DriveFilePicker',
     EasySwitchB2CForDriveWebSidebarRollout = 'EasySwitchB2CForDriveWebSidebarRollout',
     EventLoopInterval = 'EventLoopInterval',
     ForceReload = 'ForceReload',
     GoUnlimitedOffer2025 = 'GoUnlimitedOffer2025',
     InboxBringYourOwnEmail = 'InboxBringYourOwnEmail',
     InboxBringYourOwnEmailCleanup = 'InboxBringYourOwnEmailCleanup',
-    InboxBringYourOwnEmailImportPeriod = 'InboxBringYourOwnEmailImportPeriod',
-    InboxBringYourOwnEmailImportPeriodExperiment = 'InboxBringYourOwnEmailImportPeriodExperiment',
+    InboxBringYourOwnEmailCleanupExperiment = 'InboxBringYourOwnEmailCleanupExperiment',
     InboxByoeNewMessageReminderClient = 'InboxByoeNewMessageReminderClient',
     InboxDesktopDefaultEmailSetupHelperDisabledV2 = 'InboxDesktopDefaultEmailSetupHelperDisabledV2',
     InboxDesktopInAppPayments = 'InboxDesktopInAppPayments',
@@ -146,11 +147,14 @@ export enum CommonFeatureFlag {
     MeetSpotlightType = 'MeetSpotlightType',
     NewCancellationFlowUpsell = 'NewCancellationFlowUpsell',
     NewScheduleOption = 'NewScheduleOption',
-    Oles365 = 'Oles365',
+    NgcUplift = 'NgcUplift',
+    NgcUpliftDrive = 'NgcUpliftDrive',
+    NGCWebDrawer = 'NGCWebDrawer',
     OrganizationLevelEasySwitch = 'OrganizationLevelEasySwitch',
     PassNewOnboarding = 'PassNewOnboarding',
     PassSimpleLoginLifetimeOffer = 'PassSimpleLoginLifetimeOffer',
     PingOMatic = 'PingOMatic',
+    PingOMaticDedicatedDomain = 'PingOMaticDedicatedDomain',
     PingOMaticEventLoopInterval = 'PingOMaticEventLoopInterval',
     PingOMaticWebSocket = 'PingOMaticWebSocket',
     ReferralExpansionDiscover = 'ReferralExpansionDiscover',
@@ -161,6 +165,7 @@ export enum CommonFeatureFlag {
     SupportTicketAIAgentOptOut = 'SupportTicketAIAgentOptOut',
     UnlimitedToDuoPermanentOffer = 'UnlimitedToDuoPermanentOffer',
     UnlimitedToDuoDiscountedOffer = 'UnlimitedToDuoDiscountedOffer',
+    UpgradePageMailPlusMonthlyExperiment = 'UpgradePageMailPlusMonthlyExperiment',
     VPNDrawer = 'VPNDrawer',
     WalletAztecoWeb = 'WalletAztecoWeb',
     WalletFullSync = 'WalletFullSync',
@@ -225,6 +230,7 @@ enum DocsFeatureFlag {
     SheetsUpdateCompressionEnabled = 'SheetsUpdateCompressionEnabled',
     // SDK Migration
     DocsRealtimeSdkEnabled = 'DocsRealtimeSdkEnabled',
+    SheetsRealtimeSdkEnabled = 'SheetsRealtimeSdkEnabled',
 }
 
 enum DriveFeatureFlag {
@@ -235,11 +241,11 @@ enum DriveFeatureFlag {
     DriveSharingDisabled = 'DriveSharingDisabled',
     DriveSharingEditingDisabled = 'DriveSharingEditingDisabled',
     // Rollouts
+    DriveWebMoveCopyModal = 'DriveWebMoveCopyModal',
     DriveWebRecentlyAccessed = 'DriveWebRecentlyAccessed',
     DriveWebSearchFoundation = 'DriveWebSearchFoundation',
+    DriveWebVideoStreaming = 'DriveWebVideoStreaming',
     // Offers
-    DriveFreeMinutesUpload = 'DriveFreeMinutesUpload',
-    DriveFreeMinutesUploadDisabled = 'DriveFreeMinutesUploadDisabled',
     DrivePostSignupOneDollarPromo = 'DrivePostSignupOneDollarPromo',
     // Promos
     DriveWebSharePageUpsell = 'DriveWebSharePageUpsell',
@@ -270,6 +276,7 @@ enum LumoFeatureFlag {
     LumoArtifactsView = 'LumoArtifactsView',
     LumoArtifactsViewSpotlight = 'LumoArtifactsViewSpotlight',
     LumoAskUserQuestionsTool = 'LumoAskUserQuestionsTool',
+    LumoCodeOnboardingModal = 'LumoCodeOnboardingModal',
     LumoCreateScheduleTool = 'LumoCreateScheduleTool',
     LumoCustomAgents = 'LumoCustomAgents',
     LumoCustomize = 'LumoCustomize',
@@ -314,14 +321,13 @@ export enum MailFeatureFlag {
     BookmarkNudgeExperiment = 'BookmarkNudgeExperiment',
     MailDomainMxTopBanner = 'MailDomainMxTopBanner',
     MailMetrics = 'MailMetrics',
+    MailOnboardingTelemetryWithoutSignupMarker = 'MailOnboardingTelemetryWithoutSignupMarker',
+    NgcUpliftMail = 'NgcUpliftMail',
     OnboardingStepsExperiment = 'OnboardingStepsExperiment',
     PasswordNudge = 'PasswordNudge',
     PasswordNudgeForPaidUsers = 'PasswordNudgeForPaidUsers',
-    PostSignupSurvey = 'PostSignupSurvey',
     PostSignupSurveyExperiment = 'PostSignupSurveyExperiment',
     RemoveReplyStyles = 'RemoveReplyStyles',
-    // Shared with the API: it records the A/B assignment at signup with this same flag
-    WebMailOnboardingViewExperiment = 'WebMailOnboardingViewExperiment',
     // Category view flags, used to control the whole category view
     CategoryOnboardingDisableCategorize = 'CategoryOnboardingDisableCategorize',
     UseUserEmbedding = 'UseUserEmbedding',
@@ -331,16 +337,21 @@ export enum MailFeatureFlag {
     //ML R&D
     LumoInMail = 'LumoInMail',
     LumoInMailStandalonePrompt = 'LumoInMailStandalonePrompt',
+    LumoSafetyCheck = 'LumoSafetyCheck',
     OneTimePasscode = 'OneTimePasscode',
     ScribeToLumo = 'ScribeToLumo',
     // reworked local search using foundation search
     ContentSearch = 'ContentSearch',
+    // The new search dialog (folder and filter pills), for content search v2 and server search
+    MailWebSearchDialog = 'MailWebSearchDialog',
     // Gates the booking page entry point in the composer footer (moved into the More options menu on small screens)
     BookingsInComposerEnabled = 'BookingsInComposerEnabled',
     // Runs the composer editor on roosterjs 9, through its roosterjs 8 compatible adapter
     MailComposerRoosterV9 = 'MailComposerRoosterV9',
     // Save to Drive in Mail: the button on received attachments, and loading Drive's code for it
     MailSaveToDrive = 'MailSaveToDrive',
+    // Send from Drive in Mail: the composer's Drive button that opens Drive's file picker
+    MailSendFromDrive = 'MailSendFromDrive',
 }
 
 enum MailKillSwitchFlag {
@@ -364,12 +375,13 @@ enum MeetFeatureFlag {
     MeetBackgroundEffectsOnMobileBrowsers = 'MeetBackgroundEffectsOnMobileBrowsers',
     MeetBlurMulticlassPersonConfidenceBoost = 'MeetBlurMulticlassPersonConfidenceBoost',
     MeetBlurPersonConfidenceBoost = 'MeetBlurPersonConfidenceBoost',
+    MeetBreakoutRooms = 'MeetBreakoutRooms',
     MeetChatFileSharing = 'MeetChatFileSharing',
-    MeetChatLumoEmojis = 'MeetChatLumoEmojis',
     MeetChatMentions = 'MeetChatMentions',
     MeetChatThreads = 'MeetChatThreads',
     MeetClientMetricsLog = 'MeetClientMetricsLog',
     MeetCollectLogsKillSwitch = 'MeetCollectLogsKillSwitch',
+    MeetConnectionOwner = 'MeetConnectionOwner',
     MeetCoreWorker = 'MeetCoreWorker',
     MeetCountdownUpsell = 'MeetCountdownUpsell',
     MeetCpuLoadShedding = 'MeetCpuLoadShedding',
@@ -377,11 +389,11 @@ enum MeetFeatureFlag {
     MeetCustomReactions = 'MeetCustomReactions',
     MeetCustomVirtualBackground = 'MeetCustomVirtualBackground',
     MeetDebugMode = 'MeetDebugMode',
-    MeetDeepFilterNet = 'MeetDeepFilterNet',
     MeetDeepFilterNetMobile = 'MeetDeepFilterNetMobile',
     MeetDesktopMacSigningMigrationBanner = 'MeetDesktopMacSigningMigrationBanner',
     MeetDesktopScreenPickerEnabled = 'MeetDesktopScreenPickerEnabled',
     MeetDisableBuiltInBrowserNoiseCancellation = 'MeetDisableBuiltInBrowserNoiseCancellation',
+    MeetDocumentPictureInPicture = 'MeetDocumentPictureInPicture',
     MeetDtlnPerfMonitor = 'MeetDtlnPerfMonitor',
     MeetDynacast = 'MeetDynacast',
     MeetE2eeDebugStats = 'MeetE2eeDebugStats',
@@ -390,7 +402,6 @@ enum MeetFeatureFlag {
     MeetEnableAudioMixing = 'MeetEnableAudioMixing',
     MeetEnableScreenShareAudio = 'MeetEnableScreenShareAudio',
     MeetEnableSpatialAudio = 'MeetEnableSpatialAudio',
-    MeetErrorReporting = 'MeetErrorReporting',
     MeetFeedbackOnSkip = 'MeetFeedbackOnSkip',
     MeetFixedAudioContextSampleRate = 'MeetFixedAudioContextSampleRate',
     MeetForceDisableNoiseCancellationOnEdge = 'MeetForceDisableNoiseCancellationOnEdge',
@@ -398,6 +409,7 @@ enum MeetFeatureFlag {
     MeetH264 = 'MeetH264',
     MeetHiddenParticipantWarning = 'MeetHiddenParticipantWarning',
     MeetHigherBitrate = 'MeetHigherBitrate',
+    MeetInfiniteMirrorFix = 'MeetInfiniteMirrorFix',
     MeetJoinTelemetry = 'MeetJoinTelemetry',
     MeetLiveCaptions = 'MeetLiveCaptions',
     MeetLogMlsRelatedEvents = 'MeetLogMlsRelatedEvents',
@@ -412,7 +424,6 @@ enum MeetFeatureFlag {
     MeetQualityTelemetryKillSwitch = 'MeetQualityTelemetryKillSwitch',
     MeetRecordingEncryption = 'MeetRecordingEncryption',
     MeetRecordingShowAllRecordings = 'MeetRecordingShowAllRecordings',
-    MeetRemoveSentryEventLimit = 'MeetRemoveSentryEventLimit',
     MeetRoomPolicyV2 = 'MeetRoomPolicyV2',
     MeetSaveCaptionLanguagePreference = 'MeetSaveCaptionLanguagePreference',
     MeetScheduleInAdvance = 'MeetScheduleInAdvance',
@@ -423,6 +434,7 @@ enum MeetFeatureFlag {
     MeetShowReloadTrackButton = 'MeetShowReloadTrackButton',
     MeetSimulcast = 'MeetSimulcast',
     MeetSoundNotificationsEnabled = 'MeetSoundNotificationsEnabled',
+    MeetSpeakerLayoutFloatingSelfViewTile = 'MeetSpeakerLayoutFloatingSelfViewTile',
     MeetUpsell = 'MeetUpsell',
     MeetUseCachedServerTime = 'MeetUseCachedServerTime',
     MeetUseMessageQueues = 'MeetUseMessageQueues',
@@ -441,20 +453,22 @@ enum MeetFeatureFlag {
 
 enum PaymentsFeatureFlag {
     ApplePayCapabilities = 'ApplePayCapabilities',
-    CheckoutCondensedAddons = 'CheckoutCondensedAddons',
+    CheckoutAddonsPlacement = 'CheckoutAddonsPlacement',
     DomainVpnBiz2023 = 'DomainVpnBiz2023',
     EmailForInvoices = 'EmailForInvoices',
     EmailForInvoicesKillSwitch = 'EmailForInvoicesKillSwitch',
     EnableIdeal = 'EnableIdeal',
     LumoMultiSubscriptions = 'LumoMultiSubscriptions',
     LumoPlans2026 = 'LumoPlans2026',
-    NewProtonBusinessBundlePlans = 'NewProtonBusinessBundlePlans',
     PaymentsOffers = 'PaymentsOffers',
     PaypalKrw = 'PaypalKrw',
     SepaPayments = 'SepaPayments',
     SepaPaymentsB2C = 'SepaPaymentsB2C',
-    Vpn2024AddonsExperiment = 'Vpn2024AddonsExperiment',
-    Vpn2024SignupExperiment = 'Vpn2024SignupExperiment',
+}
+
+enum TranslateFeatureFlag {
+    // Choosing files from Proton Drive and saving translations to it
+    TranslateDrive = 'TranslateDrive',
 }
 
 enum VPNFeatureFlag {
@@ -473,6 +487,7 @@ export type FeatureFlag =
     | `${ActivationFeatureFlag}`
     | `${ActivationKillSwitchFlag}`
     | `${AdminFeatureFlag}`
+    | `${B2BAdminConsoleFeatureFlag}`
     | `${CalendarFeatureFlag}`
     | `${CalendarKillSwitchFlag}`
     | `${CommonFeatureFlag}`
@@ -484,5 +499,6 @@ export type FeatureFlag =
     | `${MailKillSwitchFlag}`
     | `${MeetFeatureFlag}`
     | `${PaymentsFeatureFlag}`
+    | `${TranslateFeatureFlag}`
     | `${VPNFeatureFlag}`
     | `${WalletFeatureFlag}`;

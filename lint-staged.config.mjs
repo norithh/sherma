@@ -21,7 +21,7 @@ const quote = (files) => files.map((file) => JSON.stringify(file)).join(' ');
  * @type {import('lint-staged').Configuration}
  */
 export default {
-    '(*.ts|*.tsx|*.js)': (files) => {
+    '(*.ts|*.tsx|*.js|*.mts)': (files) => {
         const oxlintFiles = files.filter((file) => usesOxlint(path.dirname(file)));
         return [
             ...(oxlintFiles.length ? [`oxlint --fix --max-warnings=0 ${quote(oxlintFiles)}`] : []),

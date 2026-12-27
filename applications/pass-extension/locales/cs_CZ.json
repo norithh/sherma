@@ -661,6 +661,9 @@
       "Set access level": [
         "Nastavit úroveň přístupu"
       ],
+      "Set expiration time": [
+        "Nastavit čas vypršení platnosti"
+      ],
       "Set extra password": [
         "Nastavte dodatečné heslo"
       ],
@@ -901,7 +904,7 @@
         "Změňte svá hesla"
       ],
       "Checking ${ compromised.progress.completed } of ${ compromised.progress.total }": [
-        "Kontrola ${ compromised.progress.completed } z ${ compromised.progress.total }"
+        "Kontroluji ${ compromised.progress.completed } z(e) ${ compromised.progress.total }"
       ],
       "Create unique passwords": [
         "Vytvářejte jedinečná hesla"
@@ -1135,9 +1138,6 @@
       "Expiration must be between 1 hour and 1 year": [
         "Vypršení platnosti musí být mezi 1 hodinou a 1 rokem"
       ],
-      "Failed loading group members": [
-        "Načtení členů skupiny selhalo"
-      ],
       "Failed removing the invite.": [
         "Odstranění pozvánky selhalo."
       ],
@@ -1262,7 +1262,7 @@
         "Aktualizace domény selhala."
       ],
       "Failed to update folder": [
-        "Nepodařilo se aktualizovat složku."
+        "Aktualizace složky selhala"
       ],
       "Failed to update monitoring settings": [
         "Aktualizace nastavení sledování selhala"
@@ -1292,7 +1292,7 @@
         "Soubor neodpovídá očekávanému formátu"
       ],
       "Folder name does not match": [
-        "Název složky není shodný"
+        "Název složky se neshoduje"
       ],
       "Import failed for vault \"${ vaultData.name }\": ${ errorMessage }": [
         "Import pro trezor \"${ vaultData.name }\" selhal: ${ errorMessage }"
@@ -1457,7 +1457,7 @@
         "Toto pole musí obsahovat minimálně ${ minimumLength } znaků."
       ],
       "This invite is no longer available": [
-        "Tato pozvánka už není dostupná"
+        "Tato pozvánka již není dostupná"
       ],
       "This may occur after a long time of not using ${ PASS_SHORT_APP_NAME }, or clearing your Safari history.": [
         "K tomu může dojít po delší době nepoužívání ${ PASS_SHORT_APP_NAME } nebo po smazání historie v Safari."
@@ -2154,13 +2154,10 @@
         "Pokaždé, když váš alias od někoho obdrží e-mail, automaticky se vytvoří nový kontakt."
       ],
       "Expired on ${ formattedDate }": [
-        "Platnost vypršela dne ${ formattedDate }"
+        "Platnost vypršela ${ formattedDate }"
       ],
       "Expires in": [
         "Vyprší za"
-      ],
-      "Expires in ${ remainingTime }": [
-        "Vyprší za ${ remainingTime }"
       ],
       "Expires on ${ formattedDate }": [
         "Vyprší ${ formattedDate }"
@@ -2691,7 +2688,7 @@
         "Uložit přístupový klíč"
       ],
       "Scan to download ${ PASS_APP_NAME } for iOS and Android": [
-        "Naskenujte a stáhněte si ${ PASS_APP_NAME } pro iOS a Android"
+        "Skenováním stáhněte ${ PASS_APP_NAME } pro iOS a Android"
       ],
       "Secure links": [
         "Bezpečné odkazy"
@@ -2820,7 +2817,7 @@
         "Uživatel zatím pozvánku nepřijal."
       ],
       "Then you can go to ${ url } to copy the instructions to send to your AI agent.": [
-        "Poté můžete přejít na ${ url } a zkopírovat instrukce k odeslání vašemu AI agentovi."
+        "Poté můžete přejít na ${ url } a zkopírovat pokyny k odeslání vašemu AI agentovi."
       ],
       "This export will be unencrypted and anyone with access to your exported file will be able to see your passwords. For security, please delete it after you are done using it.": [
         "Tento export bude nešifrovaný a kdokoli s přístupem k exportovanému souboru bude moci zobrazit vaše hesla. Z bezpečnostních důvodů jej po ukončení používání odstraňte."
@@ -4227,6 +4224,9 @@
       "Tier/Status": [
         "Úroveň/stav"
       ],
+      "Time": [
+        "Čas"
+      ],
       "Title": [
         "Název"
       ],
@@ -4910,6 +4910,46 @@
         "Světlý"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } h",
+        "${ hours } h",
+        "${ hours } h",
+        "${ hours } h"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5 h",
+        "${ hoursInt }.5 h",
+        "${ hoursInt }.5 h",
+        "${ hoursInt }.5 h"
+      ],
+      "${ minutes } min": [
+        "${ minutes } min",
+        "${ minutes } min",
+        "${ minutes } min",
+        "${ minutes } min"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } hodina",
+        "${ hours } hodiny",
+        "${ hours } hodin",
+        "${ hours } hodin"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5 hodiny",
+        "${ hoursInt }.5 hodiny",
+        "${ hoursInt }.5 hodiny",
+        "${ hoursInt }.5 hodiny"
+      ],
+      "${ minutes } minute": [
+        "${ minutes } minuta",
+        "${ minutes } minuty",
+        "${ minutes } minut",
+        "${ minutes } minut"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "${ BRAND_NAME } adresy"
@@ -4933,7 +4973,7 @@
         "Aktivita"
       ],
       "Activity for \"${ token.Name }\"": [
-        "Aktivita pro „${ token.Name }“"
+        "Aktivita pro \"${ token.Name }\""
       ],
       "Add custom domain": [
         "Přidat vlastní doménu"
@@ -5087,9 +5127,6 @@
       ],
       "Email": [
         "E-mail"
-      ],
-      "Enable offline mode": [
-        "Aktivovat offline režim"
       ],
       "Encrypted import": [
         "Šifrovaný import"
@@ -5357,9 +5394,6 @@
       ],
       "Select the default domain for aliases": [
         "Vyberte výchozí doménu pro aliasy"
-      ],
-      "Set access level": [
-        "Nastavit úroveň přístupu"
       ],
       "Set extra password": [
         "Nastavte dodatečné heslo"
@@ -5674,7 +5708,7 @@
         "Nelze načíst úniky informací."
       ],
       "Folder name is required": [
-        "Název Složky je povinný"
+        "Název složky je povinný"
       ],
       "Grant clipboard access to enable automatic clearing of copied passwords and data.": [
         "Povolte přístup ke schránce, abyste umožnili automatické mazání zkopírovaných hesel a dat."
@@ -5839,7 +5873,7 @@
         "K tomuto trezoru již nebudete mít přístup. Chcete-li do něj znovu vstoupit, budete potřebovat novou pozvánku."
       ],
       "You've reached the maximum folder nesting level": [
-        "Dosáhli jste nejvyššího možného zanoření složky"
+        "Dosáhli jste nejvyššího možného vnoření složky"
       ],
       "You've reached the maximum number of folders at this level": [
         "Na této úrovni jste dosáhli maximálního počtu složek"

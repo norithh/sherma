@@ -111,6 +111,7 @@ it('should initialize payment methods', async () => {
         newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL),
         newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_BITCOIN),
         newMethod(PAYMENT_METHOD_TYPES.CASH),
+        newMethod(PAYMENT_METHOD_TYPES.GOOGLE_PAY),
     ]);
     expect(result.current.allMethods).toEqual([...result.current.usedMethods, ...result.current.newMethods]);
     expect(result.current.lastUsedMethod).toEqual(usedSavedCard);
@@ -154,6 +155,7 @@ describe('fetching', () => {
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL),
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_BITCOIN),
             newMethod(PAYMENT_METHOD_TYPES.CASH),
+            newMethod(PAYMENT_METHOD_TYPES.GOOGLE_PAY),
         ]);
     });
 
@@ -199,6 +201,7 @@ describe('deriving the methods from the props', () => {
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD),
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL),
             newMethod(PAYMENT_METHOD_TYPES.CASH),
+            newMethod(PAYMENT_METHOD_TYPES.GOOGLE_PAY),
         ]);
     });
 
@@ -313,8 +316,9 @@ describe('deriving the methods from the props', () => {
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL),
             newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_BITCOIN),
             newMethod(PAYMENT_METHOD_TYPES.CASH),
+            newMethod(PAYMENT_METHOD_TYPES.GOOGLE_PAY),
         ]);
-        expect(result.current.newMethods[0]).toEqual(newMethod(PAYMENT_METHOD_TYPES.CASH));
+        expect(result.current.newMethods[0]).toEqual(newMethod(PAYMENT_METHOD_TYPES.GOOGLE_PAY));
         expect(result.current.usedMethods).toEqual([usedSavedCard]);
         expect(result.current.allMethods).toEqual([usedSavedCard, ...result.current.newMethods]);
     });
@@ -336,24 +340,27 @@ describe('selection', () => {
         const { result } = await renderLoadedMethods({ paymentStatus, onMethodChanged });
 
         expect(result.current.selectedMethod).toEqual(usedSavedCard);
-        expect(onMethodChanged).not.toHaveBeenCalled();
+        expect(onMethodChanged).toHaveBeenCalledTimes(1);
+        expect(onMethodChanged).toHaveBeenLastCalledWith(usedSavedCard);
 
         act(() => {
             result.current.selectMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD);
         });
         expect(result.current.selectedMethod).toEqual(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD));
-        expect(onMethodChanged).toHaveBeenCalledTimes(1);
+        expect(onMethodChanged).toHaveBeenCalledTimes(2);
+        expect(onMethodChanged).toHaveBeenLastCalledWith(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD));
 
         act(() => {
             result.current.selectMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD);
         });
-        expect(onMethodChanged).toHaveBeenCalledTimes(1);
+        expect(onMethodChanged).toHaveBeenCalledTimes(2);
 
         act(() => {
             result.current.selectMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL);
         });
         expect(result.current.selectedMethod).toEqual(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL));
-        expect(onMethodChanged).toHaveBeenCalledTimes(2);
+        expect(onMethodChanged).toHaveBeenCalledTimes(3);
+        expect(onMethodChanged).toHaveBeenLastCalledWith(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_PAYPAL));
     });
 
     it('should clear the selection when no id is given, and allow selecting again', async () => {
@@ -400,7 +407,7 @@ describe('selection', () => {
         expect(onMethodChanged).toHaveBeenLastCalledWith(usedSavedCard);
     });
 
-    it('should keep the fallback when the dropped method comes back', async () => {
+    it('should forget a dropped choice and keep the first method when the dropped one comes back', async () => {
         const onMethodChanged = vi.fn();
         const { result, rerender } = await renderLoadedMethods({ paymentStatus, amount: 1000, onMethodChanged });
 
@@ -415,51 +422,52 @@ describe('selection', () => {
         expect(onMethodChanged).toHaveBeenLastCalledWith(usedSavedCard);
     });
 
-    it('should keep the default selection when a better one becomes available', async () => {
-        paymentMethods = [];
+    describe('when a method sorted first becomes available later', () => {
         const applePayFirst = (methods: AvailablePaymentMethod[]) =>
             [...methods].sort(
                 (a, b) =>
                     Number(b.type === PAYMENT_METHOD_TYPES.APPLE_PAY) -
                     Number(a.type === PAYMENT_METHOD_TYPES.APPLE_PAY)
             );
-        const props = { paymentStatus, flow: 'subscription' as const, sortNewMethods: applePayFirst };
 
-        const { result, rerender } = await renderLoadedMethods(props);
-
-        const initialSelection = result.current.selectedMethod;
-        expect(initialSelection?.type).toBe(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD);
-
-        rerender({ ...props, canUseApplePay: true });
-
-        expect(result.current.allMethods[0]?.type).toBe(PAYMENT_METHOD_TYPES.APPLE_PAY);
-        expect(result.current.selectedMethod).toEqual(initialSelection);
-    });
-
-    it.each([PAYMENT_METHOD_TYPES.APPLE_PAY, PAYMENT_METHOD_TYPES.GOOGLE_PAY])(
-        'should flag a new %s but not a saved one',
-        async (type) => {
-            paymentMethods = [{ ...savedCard, ID: 'saved-wallet', Type: type } as SavedPaymentMethod];
-
-            const { result } = await renderLoadedMethods({
+        const renderWithoutApplePay = async () => {
+            paymentMethods = [];
+            const onMethodChanged = vi.fn();
+            const props = {
                 paymentStatus,
-                flow: 'subscription',
-                canUseApplePay: true,
-            });
+                flow: 'subscription' as const,
+                sortNewMethods: applePayFirst,
+                onMethodChanged,
+            };
+            const rendered = await renderLoadedMethods(props);
+            expect(rendered.result.current.selectedMethod).toEqual(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD));
+            onMethodChanged.mockClear();
+            return { ...rendered, props, onMethodChanged };
+        };
+
+        it('should select it and notify the change', async () => {
+            const { result, rerender, props, onMethodChanged } = await renderWithoutApplePay();
+
+            rerender({ ...props, canUseApplePay: true });
+
+            expect(result.current.selectedMethod).toEqual(newMethod(PAYMENT_METHOD_TYPES.APPLE_PAY));
+            expect(onMethodChanged).toHaveBeenCalledTimes(1);
+            expect(onMethodChanged).toHaveBeenLastCalledWith(newMethod(PAYMENT_METHOD_TYPES.APPLE_PAY));
+        });
+
+        it('should keep the method selected explicitly', async () => {
+            const { result, rerender, props, onMethodChanged } = await renderWithoutApplePay();
 
             act(() => {
-                result.current.selectMethod(type);
+                result.current.selectMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD);
             });
-            expect(result.current.isNewApplePay).toBe(type === PAYMENT_METHOD_TYPES.APPLE_PAY);
-            expect(result.current.isNewGooglePay).toBe(type === PAYMENT_METHOD_TYPES.GOOGLE_PAY);
+            rerender({ ...props, canUseApplePay: true });
 
-            act(() => {
-                result.current.selectMethod('saved-wallet');
-            });
-            expect(result.current.isNewApplePay).toBe(false);
-            expect(result.current.isNewGooglePay).toBe(false);
-        }
-    );
+            expect(result.current.allMethods[0]).toEqual(newMethod(PAYMENT_METHOD_TYPES.APPLE_PAY));
+            expect(result.current.selectedMethod).toEqual(newMethod(PAYMENT_METHOD_TYPES.CHARGEBEE_CARD));
+            expect(onMethodChanged).not.toHaveBeenCalled();
+        });
+    });
 });
 
 describe('lookups', () => {

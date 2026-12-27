@@ -3,10 +3,12 @@ import type { ChangeEvent } from 'react';
 import { c } from 'ttag';
 
 import { useNotifications } from '@proton/app-context/useNotifications';
+import { Toggle } from '@proton/atoms/Toggle/Toggle';
 import { hasInboxDesktopFeature } from '@proton/desktop/ipcHelpers';
 import useLoading from '@proton/hooks/useLoading';
 import { BRAND_NAME } from '@proton/shared/lib/constants';
 import { wait } from '@proton/shared/lib/helpers/promise';
+import { useIsNgc } from '@proton/theme/NgcThemeProvider';
 import { useTheme } from '@proton/theme/ThemeProvider';
 import { ThemeModeSetting } from '@proton/theme/constants';
 import { PROTON_THEMES_MAP, getThemes } from '@proton/theme/themes';
@@ -16,7 +18,6 @@ import ThemeSyncModeDropdown from '../../../../containers/themes/ThemeSyncModeDr
 import useEarlyAccess from '../../../../hooks/useEarlyAccess';
 import useShowThemeSelection from '../../../../hooks/useShowThemeSelection';
 import Info from '../../../link/Info';
-import Toggle from '../../../toggle/Toggle';
 import DrawerAppHeadline from '../shared/DrawerAppHeadline';
 import DrawerAppSection from '../shared/DrawerAppSection';
 import QuickSettingsRemindersSection from './QuickSettingsRemindersSection';
@@ -53,6 +54,8 @@ const DefaultQuickSettings = ({ inAppReminders }: Props) => {
         : settings.Mode === ThemeModeSetting.Auto;
     const showManualThemeSelection = settings.Mode !== ThemeModeSetting.Auto;
 
+    const isNgc = useIsNgc();
+
     return (
         <>
             {showThemeSelection && (
@@ -78,6 +81,8 @@ const DefaultQuickSettings = ({ inAppReminders }: Props) => {
                     </div>
                     {
                         <QuickSettingsSectionRow
+                            isNgc={isNgc}
+                            hasBottomBorder={false}
                             label={c('Label').t`Sync with system`}
                             labelInfo={
                                 <Info
@@ -139,6 +144,7 @@ const DefaultQuickSettings = ({ inAppReminders }: Props) => {
             <DrawerAppSection>
                 <QuickSettingsSectionRow
                     labelProps={{ htmlFor: betaToggleId }}
+                    isNgc={isNgc}
                     label={c('Label').t`Beta Access`}
                     labelInfo={
                         <Info

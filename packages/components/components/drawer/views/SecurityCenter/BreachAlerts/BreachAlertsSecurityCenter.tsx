@@ -15,6 +15,7 @@ import { useApi } from '@proton/app-context/useApi';
 import { useNotifications } from '@proton/app-context/useNotifications';
 import { Href } from '@proton/atoms/Href/Href';
 import { Loader } from '@proton/atoms/Loader/Loader';
+import { Toggle } from '@proton/atoms/Toggle/Toggle';
 import useLoading from '@proton/hooks/useLoading';
 import { IcCheckmarkCircleFilled } from '@proton/icons/icons/IcCheckmarkCircleFilled';
 import { baseUseDispatch, baseUseSelector } from '@proton/react-redux-store/ProtonStoreContext';
@@ -26,6 +27,7 @@ import { getKnowledgeBaseUrl } from '@proton/shared/lib/helpers/url';
 import { DARK_WEB_MONITORING_STATE } from '@proton/shared/lib/interfaces/UserSettings';
 import ProtonSentinelPlusLogo from '@proton/styles/assets/img/illustrations/sentinel-shield-bolt-breach-alert.svg';
 import { useFlag } from '@proton/unleash/useFlag';
+import clsx from '@proton/utils/clsx';
 import noop from '@proton/utils/noop';
 
 import BreachModal from '../../../../../containers/credentialLeak/BreachModal';
@@ -42,14 +44,15 @@ import { BREACH_STATE } from '../../../../../containers/credentialLeak/models';
 import { useBreaches } from '../../../../../containers/credentialLeak/useBreaches';
 import GenericError from '../../../../../containers/error/GenericError';
 import useErrorHandler from '../../../../../hooks/useErrorHandler';
+import { useIsNgc } from '../../../../../hooks/useIsNgc';
 import { useModalStateObject } from '../../../../modalTwo/useModalState';
-import Toggle from '../../../../toggle/Toggle';
 import DWMUpsellModal from '../../../../upsell/modals/DWMUpsellModal';
 import DrawerAppSection from '../../shared/DrawerAppSection';
 import BreachCard from './BreachCard';
 import FreeUserBreachToggle from './FreeUserBreachToggle';
 
 const BreachAlertsSecurityCenter = () => {
+    const isNgc = useIsNgc();
     const handleError = useErrorHandler();
     const [user] = useUser();
     const [userSettings] = useUserSettings();
@@ -208,7 +211,7 @@ const BreachAlertsSecurityCenter = () => {
                     if (!hasAlertsEnabled) {
                         return (
                             <DrawerAppSection>
-                                <div className="flex flex-nowrap items-center gap-2 mt-2">
+                                <div className={clsx('flex flex-nowrap items-center gap-2 mt-2', isNgc && 'px-4')}>
                                     <div className="shrink-0 flex">
                                         <img src={ProtonSentinelPlusLogo} alt="" width={22} />
                                     </div>
@@ -223,7 +226,7 @@ const BreachAlertsSecurityCenter = () => {
                                         className="shrink-0"
                                     />
                                 </div>
-                                <p className="mt-1 mb-2 text-sm color-weak">
+                                <p className={clsx('mt-1 mb-2 text-sm color-weak', isNgc && 'px-4')}>
                                     {
                                         // translator: full sentence is: Get notified if your password or other data was leaked from a third-party service. <Learn more>
                                         c('Security Center - Info')
@@ -243,7 +246,12 @@ const BreachAlertsSecurityCenter = () => {
                                 )}
                             </h3>
                             {count === 0 ? (
-                                <div className="drawerAppSection shadow-norm px-4 py-3 rounded-lg w-full flex flex-nowrap gap-2">
+                                <div
+                                    className={clsx(
+                                        'drawerAppSection px-4 py-3 rounded-lg w-full flex flex-nowrap gap-2',
+                                        !isNgc && 'shadow-norm'
+                                    )}
+                                >
                                     <IcCheckmarkCircleFilled className="color-success shrink-0" alt="" />
                                     <p className="m-0 color-weak text-left flex-1 text-sm">{c('Title')
                                         .t`No breaches detected`}</p>

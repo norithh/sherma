@@ -25,6 +25,7 @@ export type PaymentsComponent =
     | 'credits-modal'
     | 'drive-ctx-payment-step'
     | 'edit-card-modal'
+    | 'free-trial-card-modal'
     | 'lumo-credits-modal'
     | 'meet-b2c-plan-ctx-payment-step'
     | 'pass-ctx-payment-step'
@@ -33,6 +34,7 @@ export type PaymentsComponent =
     | 'referral-ctx-payment-step'
     | 'single-signup-v1-step1'
     | 'single-signup-v2-account-step-payment'
+    | 'single-signup-v2-trial'
     | 'single-signup-v2-user-info'
     | 'subscription-container'
     | 'subscription-modal-provider'
@@ -152,6 +154,7 @@ export function tracePaymentError(exception: unknown, options: PaymentsCaptureOp
         withPaymentScope(options, (scope) => {
             scope.setFingerprint(['payments', options.component, info.name, info.message]);
             scope.setExtras(info.extra);
+            scope.setTags(info.tags ?? {});
             traceError(toCapturableError(exception, info));
         });
     });
@@ -170,6 +173,7 @@ export function capturePaymentMessage(message: string, options: PaymentsCaptureO
 
             if (info) {
                 scope.setExtras(info.extra);
+                scope.setTags(info.tags ?? {});
             }
 
             captureMessage(info ? `${message} – ${info.name}: ${info.message}` : message);

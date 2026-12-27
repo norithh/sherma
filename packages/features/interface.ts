@@ -33,7 +33,12 @@ export enum FeatureCode {
     AlmostAllMail = 'AlmostAllMail',
     AutoAddHolidaysCalendars = 'AutoAddHolidaysCalendars',
     AutoDelete = 'AutoDelete',
+    /**
+     * @deprecated Use AutoDowngradeReminderPerSubscription. This flag is per user, so it can't say which
+     * subscription the reminder is about when the user has several. Removal: P2-3238
+     */
     AutoDowngradeReminder = 'AutoDowngradeReminder',
+    AutoDowngradeReminderPerSubscription = 'AutoDowngradeReminderPerSubscription',
     BlockSenderInToolbar = 'BlockSenderInToolbar',
     BundlePromoShown = 'BundlePromoShown',
     CalendarEncryptedSearch = 'CalendarEncryptedSearch',
@@ -87,6 +92,11 @@ export enum FeatureCode {
     NewsletterSubscriptionViewOnboarding = 'NewsletterSubscriptionViewOnboarding',
     NewsletterSubscriptionSpotlight = 'NewsletterSubscriptionSpotlight',
 
+    // Flags for saving attachments to Drive
+    MailSaveToDriveSpotlight = 'MailSaveToDriveSpotlight',
+
+    PostQuantumOptInSpotlight = 'PostQuantumOptInSpotlight',
+
     // Flags for the category views
     CategoryViewB2COnboardingViewFlags = 'CategoryViewB2COnboardingViewFlags',
     CategoryViewB2BOnboardingViewFlags = 'CategoryViewB2BOnboardingViewFlags',
@@ -96,15 +106,6 @@ export enum FeatureCode {
     OfferPassFamilyPlan2024Yearly = 'OfferPassFamilyPlan2024Yearly',
     OfferGoUnlimited2022 = 'OfferGoUnlimited2022',
     OfferMailTrial2023 = 'OfferMailTrial2023',
-
-    // Black Friday 2026: one flag per offer
-    OfferBlackFriday2026FreeToUnlimited = 'OfferBlackFriday2026FreeToUnlimited',
-    OfferBlackFriday2026PlusToUnlimited = 'OfferBlackFriday2026PlusToUnlimited',
-    OfferBlackFriday2026UnlimitedToDuo = 'OfferBlackFriday2026UnlimitedToDuo',
-    OfferBlackFriday2026DuoToFamily = 'OfferBlackFriday2026DuoToFamily',
-    OfferBlackFriday2026FreeToMailPlus = 'OfferBlackFriday2026FreeToMailPlus',
-    OfferBlackFriday2026FreeToDrivePlus = 'OfferBlackFriday2026FreeToDrivePlus',
-    OfferBlackFriday2026FreeToPassPlus = 'OfferBlackFriday2026FreeToPassPlus',
 
     // Unlimited to Duo discounted pre-renewal offer
     OfferUnlimitedToDuoDiscounted = 'OfferUnlimitedToDuoDiscounted',

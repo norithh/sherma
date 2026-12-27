@@ -6,7 +6,7 @@ import {
     getFullChatHistoryText,
     getLumoApiAccess,
     getLumoTierAllFeatures,
-    getUnlimitedChatsText,
+    getMoreChatsText,
 } from '@proton/payments-hooks/features/lumo';
 import {
     PAID_MAX_ACTIVE_MEETINGS,
@@ -106,7 +106,9 @@ export const getWhatsIncluded = ({
         { space: 0, addresses: 0, domains: 0, vpn: 0 }
     );
 
-    const writingAssistantText = getScribeWritingAssistantText(scribeToLumo);
+    const familyDuoWritingAssistant: Included[] = scribeToLumo
+        ? []
+        : [{ type: 'text', text: getScribeWritingAssistantText(false) }];
 
     // Default included features
     let included: Included[] = [
@@ -317,10 +319,7 @@ export const getWhatsIncluded = ({
                 type: 'text',
                 text: getPremiumPasswordManagerText(),
             },
-            {
-                type: 'text',
-                text: writingAssistantText,
-            },
+            ...familyDuoWritingAssistant,
         ];
     }
 
@@ -356,10 +355,7 @@ export const getWhatsIncluded = ({
                 type: 'text',
                 text: getPremiumPasswordManagerText(),
             },
-            {
-                type: 'text',
-                text: writingAssistantText,
-            },
+            ...familyDuoWritingAssistant,
         ];
     }
 
@@ -403,7 +399,7 @@ export const getWhatsIncluded = ({
         },
         {
             type: 'text',
-            text: getUnlimitedChatsText(),
+            text: getMoreChatsText(),
         },
         {
             type: 'text',

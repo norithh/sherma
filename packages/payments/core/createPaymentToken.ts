@@ -1,21 +1,23 @@
-import type {
-    BinData,
-    ChargebeeSubmitEventPayload,
-    ChargebeeVerifySavedCardEventPayload,
-    MessageBusResponse,
-    PaymentIntent,
+import {
+    type BinData,
+    type ChargebeeSubmitEventPayload,
+    type ChargebeeVerifySavedCardEventPayload,
+    type MessageBusResponse,
+    type PaymentIntent,
+    isMessageBusResponseFailure,
 } from '@proton/chargebee/lib/types';
 import { isProduction } from '@proton/shared/lib/helpers/sentry';
 import type { Api } from '@proton/shared/lib/interfaces/Api';
 
 import { capturePaymentMessage } from '../sentry/capture';
+import type { GatewayAwareFailure } from '../sentry/errorInfo';
 import {
     type BackendPaymentIntent,
     type CreatePaymentIntentData,
     fetchPaymentIntentForExistingV5,
     fetchPaymentIntentV5,
 } from './api/api';
-import { PAYMENT_METHOD_TYPES, PAYMENT_TOKEN_STATUS } from './constants';
+import { type PAYMENT_METHOD_TYPES, PAYMENT_TOKEN_STATUS } from './constants';
 import type {
     AmountAndCurrency,
     AuthorizedV5PaymentToken,
@@ -32,6 +34,7 @@ import type {
     SavedMethodType,
     V5PaymentToken,
 } from './interface';
+import { getPaymentMethodConfig } from './payment-methods/registry';
 
 export function convertPaymentIntentData(paymentIntentData: BackendPaymentIntent): PaymentIntent;
 export function convertPaymentIntentData(paymentIntentData: BackendPaymentIntent | null): PaymentIntent | null;
@@ -101,6 +104,15 @@ type Dependencies = {
     events: ChargebeeIframeEvents;
 };
 
+function rethrowWithPaymentGateway(error: unknown, paymentIntent: PaymentIntent | null): never {
+    if (isMessageBusResponseFailure(error) && paymentIntent?.gateway) {
+        const failure: GatewayAwareFailure = { ...error, paymentGateway: paymentIntent.gateway };
+        throw failure;
+    }
+
+    throw error;
+}
+
 function submitChargebeeCard(
     handles: ChargebeeIframeHandles,
     events: ChargebeeIframeEvents,
@@ -124,9 +136,8 @@ function submitChargebeeCard(
     const finalResult = handles.submitCreditCard(payload).then((result) => result.data);
     const challengeOrAuthorizedPaymentIntent = Promise.race([challenge, finalResult]);
 
-    void challengeOrAuthorizedPaymentIntent.finally(() => {
-        removeEventListeners.forEach((removeListener) => removeListener());
-    });
+    const removeAllEventListeners = () => removeEventListeners.forEach((removeListener) => removeListener());
+    challengeOrAuthorizedPaymentIntent.then(removeAllEventListeners, removeAllEventListeners);
 
     return challengeOrAuthorizedPaymentIntent;
 }
@@ -154,9 +165,8 @@ function submitSavedChargebeeCard(
     const finalResult = handles.validateSavedCreditCard(payload).then((result) => result.data);
     const challengeOrAuthorizedPaymentIntent = Promise.race([challenge, finalResult]);
 
-    void challengeOrAuthorizedPaymentIntent.finally(() => {
-        removeEventListeners.forEach((removeListener) => removeListener());
-    });
+    const removeAllEventListeners = () => removeEventListeners.forEach((removeListener) => removeListener());
+    challengeOrAuthorizedPaymentIntent.then(removeAllEventListeners, removeAllEventListeners);
 
     return challengeOrAuthorizedPaymentIntent;
 }
@@ -270,7 +280,7 @@ export async function createPaymentTokenV5CreditCard(
         paymentIntent,
         countryCode: params.countryCode,
         zip: params.zip,
-    });
+    }).catch((error: unknown) => rethrowWithPaymentGateway(error, paymentIntent));
 
     let authorizedStatus: AuthorizedV5PaymentToken | NonAuthorizedV5PaymentToken;
     if (!result.authorized) {
@@ -335,12 +345,7 @@ export async function createPaymentTokenV5Ideal(
 }
 
 export function savedMethodRequires3DS(type: PAYMENT_METHOD_TYPES): boolean {
-    return (
-        type === PAYMENT_METHOD_TYPES.CHARGEBEE_CARD ||
-        // saved GOOGLE_PAY behaves like a card: it also sometimes needs 3DS; and even
-        // if 3DS isn't required then the payment intent must be authorized by chargebee.js
-        type === PAYMENT_METHOD_TYPES.GOOGLE_PAY
-    );
+    return getPaymentMethodConfig(type)?.savedRequires3ds ?? false;
 }
 
 export const createPaymentTokenForExistingChargebeePayment = async (
@@ -369,7 +374,7 @@ export const createPaymentTokenForExistingChargebeePayment = async (
     if (savedMethodRequires3DS(type)) {
         const result = await submitSavedChargebeeCard(handles, events, {
             paymentIntent: paymentIntent as PaymentIntent,
-        });
+        }).catch((error: unknown) => rethrowWithPaymentGateway(error, paymentIntent));
 
         if (!result.authorized) {
             authorizedStatus = {

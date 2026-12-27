@@ -1,4 +1,3 @@
-import type { ThunkAction, UnknownAction } from '@reduxjs/toolkit';
 import { createSlice } from '@reduxjs/toolkit';
 
 import type { ProtonThunkArguments } from '@proton/redux-shared-store-types/interface';
@@ -6,13 +5,17 @@ import { createAsyncModelThunk, handleAsyncModel, previousSelector } from '@prot
 import { getInitialModelState } from '@proton/redux-utilities/initialModelState';
 import type { ModelState } from '@proton/redux-utilities/initialModelState/interface';
 import { getUserPermissions } from '@proton/shared/lib/api/userPermissions';
-import { USER_ROLES } from '@proton/shared/lib/constants';
 import type { User } from '@proton/shared/lib/interfaces/User';
-import { type OrgPermissions, PERMISSIONS, type UserPermission } from '@proton/shared/lib/interfaces/UserPermission';
+import {
+    type OrgPermissions,
+    PERMISSIONS,
+    type Permission,
+    type UserPermission,
+} from '@proton/shared/lib/interfaces/UserPermission';
 
 import { serverEvent } from '../eventLoop';
 import { canFetchOrganization } from '../organization/helper';
-import { getIsOrganizationOwner, isOwnerRole } from '../organizationRoles/helpers';
+import { isOwnerRole } from '../organizationRoles/helpers';
 import { type UserState, userFulfilled, userThunk } from '../user';
 
 const name = 'userPermissions';
@@ -20,12 +23,12 @@ const name = 'userPermissions';
 export interface ExtendedUserPermission extends UserPermission {
     permissions: OrgPermissions | null;
     role: number;
-    /**
-     * True when `permissions` was synthesised from the legacy admin role rather than returned by the API.
-     * Either FF `AdminRoleMVP` is off, or the permissions endpoint failed.
-     * Use this to not break impersonation when the FF is off. Remove together with the flag.
-     */
-    isLegacyPermissionModel: boolean;
+    /** Can read the organization's domains: has a domain read permission, is the owner, or is a self-admin whose permissions endpoint failed. */
+    canReadDomains: boolean;
+    /** Can read the organization's members: has the user read permission, is the owner, or is a self-admin whose permissions endpoint failed. */
+    canReadMembers: boolean;
+    /** Has the organization's predefined Owner role. */
+    isOrganizationOwner: boolean;
 }
 
 export interface UserPermissionsState extends UserState {
@@ -49,35 +52,39 @@ export const getOrgPermissions = (
 
 export const EMPTY_ORG_PERMISSIONS: OrgPermissions = getOrgPermissions([], false);
 
-// Use this to not break impersonation when the FF is off. Remove together with the flag.
-export const hasLegacyAdminAccess = ({
-    isLegacyPermissionModel,
-    role,
-}: Pick<ExtendedUserPermission, 'isLegacyPermissionModel' | 'role'>) =>
-    isLegacyPermissionModel && role === USER_ROLES.ADMIN_ROLE;
+const domainReadPermissions: Permission[] = ['account.sso_config.read', 'account.domain.read'];
+
+// The `canRead*` fields read the resolved org permission map rather than the raw `Permissions` array, because
+// only the map carries the grant-all shortcuts: the org owner role, and the self-admin fallback when the endpoint fails
+const withDerivedPermissions = (
+    model: Omit<Model, 'canReadDomains' | 'canReadMembers' | 'isOrganizationOwner'>
+): Model => ({
+    ...model,
+    canReadDomains: domainReadPermissions.some((permission) => model.permissions?.[permission] === true),
+    canReadMembers: model.permissions?.['account.user.read'] === true,
+    isOrganizationOwner: model.Roles.some(isOwnerRole),
+});
 
 const modelThunk = createAsyncModelThunk<Model, UserPermissionsState, ProtonThunkArguments>(`${name}/fetch`, {
     miss: async ({ extraArgument, dispatch }) => {
         const user = await dispatch(userThunk());
-        const flag = extraArgument.unleashClient?.isEnabled('AdminRoleMVP') ?? false;
         const isLegacyAdmin = user.isAdmin && user.isSelf;
         const permissions = getOrgPermissions([], isLegacyAdmin);
-        const defaultValue = {
+        const defaultValue = withDerivedPermissions({
             Roles: [],
             Permissions: [],
             ShowAdminRolesUI: false,
             permissions,
             role: user.Role,
-            isLegacyPermissionModel: true,
-        };
-        if (!flag || !canFetchOrganization(user)) {
+        });
+        if (!canFetchOrganization(user)) {
             return defaultValue;
         }
         try {
             const Permission = await extraArgument.api<UserPermission>(getUserPermissions());
             const isOwner = Permission.Roles.some(isOwnerRole);
             const permissions = getOrgPermissions(Permission.Permissions, isOwner);
-            return { ...Permission, permissions, role: user.Role, isLegacyPermissionModel: false };
+            return withDerivedPermissions({ ...Permission, permissions, role: user.Role });
         } catch {
             // If the endpoint fails, fall back to the safe legacy-admin default rather than leaving
             // `permissions` at null forever, which would make every `permissions === null` loading
@@ -94,7 +101,9 @@ const defaultUserPermissions: Model = {
     Roles: [],
     Permissions: [],
     ShowAdminRolesUI: false,
-    isLegacyPermissionModel: false,
+    canReadDomains: false,
+    canReadMembers: false,
+    isOrganizationOwner: false,
 };
 
 const initialState = getInitialModelState<Model>(defaultUserPermissions);
@@ -140,17 +149,4 @@ const slice = createSlice({
 
 export const userPermissionsReducer = { [name]: slice.reducer };
 export const userPermissionsThunk = modelThunk.thunk;
-
-export const isOrganizationOwnerThunk = (): ThunkAction<
-    Promise<boolean>,
-    UserPermissionsState,
-    ProtonThunkArguments,
-    UnknownAction
-> => {
-    return async (dispatch, _getState, extra) => {
-        const isAdminRoleMVPEnabled = extra.unleashClient?.isEnabled('AdminRoleMVP') ?? false;
-        const [user, userPermissions] = await Promise.all([dispatch(userThunk()), dispatch(userPermissionsThunk())]);
-        return getIsOrganizationOwner({ isAdminRoleMVPEnabled, isAdmin: user.isAdmin, roles: userPermissions.Roles });
-    };
-};
 export const userPermissionsFulfilled = modelThunk.fulfilled;

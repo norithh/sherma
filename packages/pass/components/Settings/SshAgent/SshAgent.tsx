@@ -5,12 +5,12 @@ import { useSelector } from 'react-redux';
 import { c } from 'ttag';
 
 import { useNotifications } from '@proton/app-context/useNotifications';
-import Checkbox from '@proton/components/components/input/Checkbox';
+import { Checkbox } from '@proton/atoms/Checkbox/Checkbox';
 import { PASS_APP_NAME, PASS_SHORT_APP_NAME } from '@proton/shared/lib/constants';
 
 import { UpsellRef } from '../../../constants';
 import { selectVisibleNonTrashedSshKeyItems } from '../../../store/selectors/items';
-import { selectUserSshAgentAllowed } from '../../../store/selectors/user';
+import { selectIsPassEssentials, selectUserSshAgentAllowed } from '../../../store/selectors/user';
 import type { Maybe } from '../../../types/utils';
 import { SpotlightMessage } from '../../../types/worker/spotlight';
 import { getErrorMessage } from '../../../utils/errors/get-error-message';
@@ -144,6 +144,7 @@ const SshAgentDesktop: FC = () => {
 };
 
 export const SshAgent: FC = () => {
-    if (!DESKTOP_BUILD) return null;
+    const isPassEssentials = useSelector(selectIsPassEssentials);
+    if (!DESKTOP_BUILD || isPassEssentials) return null;
     return <SshAgentDesktop />;
 };

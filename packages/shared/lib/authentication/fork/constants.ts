@@ -1,9 +1,17 @@
-import { APPS } from '../../constants';
+import { APPS, type APP_NAMES } from '../../constants';
 
 export const ForkVersion = 2;
 
 /** The page of each app that consumes a fork. */
 export const FORK_PATH = '/login';
+
+/** Served by Calendar's booking app, so the login brings the fork straight back there rather than to /login */
+export const BOOKING_FORK_ENTRY_PATH = '/bookings';
+
+/** The other pages that consume a fork, per app, see `forkEntryPath`. A fork lands on no other page. */
+export const FORK_ENTRY_PATHS: Partial<Record<APP_NAMES, readonly string[]>> = {
+    [APPS.PROTONCALENDAR]: [BOOKING_FORK_ENTRY_PATH],
+};
 
 export enum ForkType {
     SWITCH = '1',
@@ -13,25 +21,28 @@ export enum ForkType {
 
 export type ForkPayloadVersion = 1 | 2 | 3;
 
-export const ForkableApps = new Set(
-    [
-        APPS.PROTONMAIL,
-        APPS.PROTONCONTACTS,
-        APPS.PROTONDRIVE,
-        APPS.PROTONCALENDAR,
-        APPS.PROTONPASS,
-        APPS.PROTONDOCS,
-        APPS.PROTONEXTENSION,
-        APPS.PROTONPASSBROWSEREXTENSION,
-        APPS.PROTONVPNBROWSEREXTENSION,
-        APPS.PROTONWALLET,
-        APPS.PROTONLUMO,
-        APPS.PROTONAUTHENTICATOR,
-        APPS.PROTONMEET,
-        APPS.PROTONSPACES,
-        APPS.PROTONCONSOLE,
-    ].filter(Boolean)
-);
+/** Apps that consume a web fork on `FORK_PATH` of their own subdomain, or by message for an extension */
+export const ForkableApps: ReadonlySet<APP_NAMES> = new Set<APP_NAMES>([
+    APPS.PROTONMAIL,
+    APPS.PROTONCONTACTS,
+    APPS.PROTONDRIVE,
+    APPS.PROTONCALENDAR,
+    APPS.PROTONPASS,
+    APPS.PROTONDOCS,
+    APPS.PROTONEXTENSION,
+    APPS.PROTONPASSBROWSEREXTENSION,
+    APPS.PROTONVPNBROWSEREXTENSION,
+    APPS.PROTONWALLET,
+    APPS.PROTONLUMO,
+    APPS.PROTONAUTHENTICATOR,
+    APPS.PROTONMEET,
+    APPS.PROTONSPACES,
+    APPS.PROTONCONSOLE,
+    APPS.PROTONTRANSLATE,
+]);
+
+/** Apps without a page to consume a web fork, so they sign in only through a desktop fork (`/desktop/login`) */
+export const DesktopOnlyForkableApps: ReadonlySet<APP_NAMES> = new Set<APP_NAMES>([APPS.PROTONBRIDGE]);
 
 export enum ForkSearchParameters {
     App = 'app',
@@ -51,6 +62,7 @@ export enum ForkSearchParameters {
     PromptType = 'promptType',
     PromptBypass = 'promptBypass',
     Plan = 'plan',
+    Cycle = 'cycle',
     PartnerId = 'partnerId',
     UnauthenticatedReturnUrl = 'uru',
     Token = 'token',

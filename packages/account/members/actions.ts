@@ -16,6 +16,7 @@ import {
 } from '@proton/shared/lib/api/members';
 import { MEMBER_PRIVATE, MEMBER_ROLE, VPN_CONNECTIONS } from '@proton/shared/lib/constants';
 import type { Api } from '@proton/shared/lib/interfaces/Api';
+import { GROUP_MEMBER_TYPE, type GroupMember } from '@proton/shared/lib/interfaces/GroupMember';
 import type { EnhancedMember, Member } from '@proton/shared/lib/interfaces/Member';
 import type { Organization } from '@proton/shared/lib/interfaces/Organization';
 import type { RoleAssignment } from '@proton/shared/lib/interfaces/OrganizationRole';
@@ -38,7 +39,7 @@ import {
 } from '../organizationKey/actions';
 import { classifyRoleChange, getIsMemberAdminOrPendingAdmin } from '../organizationKey/classifyRoleChange';
 import { type OrganizationRolesState, organizationRolesThunk } from '../organizationRoles';
-import { isOrgKeyRequired } from '../organizationRoles/helpers';
+import { type OrgKeyRolesState, getRolesRequireOrgKey } from '../organizationRoles/actions';
 import { userThunk } from '../user';
 import MemberCreationValidationError from './errors/MemberCreationValidationError';
 import { getMember } from './getMember';
@@ -107,7 +108,7 @@ export const setRole = ({
     syncOwner?: boolean;
 }): ThunkAction<
     Promise<void>,
-    MembersState & OrganizationKeyState & OrganizationRolesState,
+    MembersState & OrganizationKeyState & OrganizationRolesState & OrgKeyRolesState,
     ProtonThunkArguments,
     UnknownAction
 > => {
@@ -185,20 +186,19 @@ export const assignMemberRoles = ({
     api: Api;
 }): ThunkAction<
     Promise<RoleAssignmentsResult>,
-    KtState & OrganizationKeyState & MembersState & OrganizationRolesState,
+    KtState & OrganizationKeyState & MembersState & OrganizationRolesState & OrgKeyRolesState,
     ProtonThunkArguments,
     UnknownAction
 > => {
     return async (dispatch) => {
         const organizationRoles = await dispatch(organizationRolesThunk());
-
-        const desiredRolesRequireOrgKey = organizationRoles.some(
-            (role) => desiredRoleIds.has(role.OrganizationRoleID) && isOrgKeyRequired(role)
-        );
-        const currentRolesRequireOrgKey = currentRoles.some(({ Role }) => isOrgKeyRequired(Role));
-        const groupRolesRequireOrgKey = currentRoles.some(
-            ({ Role, Source }) => Source === ROLE_SOURCE.GROUP && isOrgKeyRequired(Role)
-        );
+        const desiredRoles = organizationRoles.filter((role) => desiredRoleIds.has(role.OrganizationRoleID));
+        const groupRoles = currentRoles.filter(({ Source }) => Source === ROLE_SOURCE.GROUP);
+        const [desiredRolesRequireOrgKey, currentRolesRequireOrgKey, groupRolesRequireOrgKey] = await Promise.all([
+            dispatch(getRolesRequireOrgKey(desiredRoles)),
+            dispatch(getRolesRequireOrgKey(currentRoles.map(({ Role }) => Role))),
+            dispatch(getRolesRequireOrgKey(groupRoles.map(({ Role }) => Role))),
+        ]);
         const removesLastOrgKeyRole =
             currentRolesRequireOrgKey && !desiredRolesRequireOrgKey && !groupRolesRequireOrgKey;
 
@@ -243,7 +243,7 @@ export const provideOrgKeyAccessToMember = ({
     api: Api;
 }): ThunkAction<
     Promise<void>,
-    KtState & OrganizationKeyState & MembersState & OrganizationRolesState,
+    KtState & OrganizationKeyState & MembersState & OrganizationRolesState & OrgKeyRolesState,
     ProtonThunkArguments,
     UnknownAction
 > => {
@@ -278,7 +278,7 @@ export const resumeMemberRoleAssignment = ({
     api: Api;
 }): ThunkAction<
     Promise<void>,
-    KtState & OrganizationKeyState & MembersState & OrganizationRolesState,
+    KtState & OrganizationKeyState & MembersState & OrganizationRolesState & OrgKeyRolesState,
     ProtonThunkArguments,
     UnknownAction
 > => {
@@ -297,6 +297,52 @@ export const resumeMemberRoleAssignment = ({
             // the org key. To fix that, we need to change `classifyRoleChange` to allow admin -> admin.
             throw new Error(c('Error').t`Could not grant access to the organization key`);
         }
+    };
+};
+
+/** The organization's members by the email of each of their addresses. */
+export const getMembersByEmail = (members: EnhancedMember[]) =>
+    new Map(members.flatMap((member) => (member.Addresses ?? []).map(({ Email }) => [Email, member] as const)));
+
+/**
+ * Gives the organization key to the members of a group, after the group got a role that needs it. External members
+ * have no account to give it to. Stops early when `isCancelRequested` says so; errors are collected, not thrown.
+ */
+export const provideOrgKeyAccessToGroupMembers = ({
+    groupMembers,
+    api,
+    isCancelRequested,
+}: {
+    groupMembers: GroupMember[];
+    api: Api;
+    isCancelRequested?: () => boolean;
+}): ThunkAction<
+    Promise<{ cancelled: boolean; errors: unknown[] }>,
+    KtState & OrganizationKeyState & MembersState & OrganizationRolesState & OrgKeyRolesState,
+    ProtonThunkArguments,
+    UnknownAction
+> => {
+    return async (dispatch) => {
+        const errors: unknown[] = [];
+        const membersByEmail = getMembersByEmail(await dispatch(membersThunk()));
+        for (const groupMember of groupMembers) {
+            if (isCancelRequested?.()) {
+                return { cancelled: true, errors };
+            }
+            if (groupMember.Type === GROUP_MEMBER_TYPE.EXTERNAL) {
+                continue;
+            }
+            const member = groupMember.Email ? membersByEmail.get(groupMember.Email) : undefined;
+            if (!member) {
+                continue;
+            }
+            try {
+                await dispatch(provideOrgKeyAccessToMember({ member, api }));
+            } catch (error) {
+                errors.push(error);
+            }
+        }
+        return { cancelled: false, errors };
     };
 };
 
@@ -347,7 +393,7 @@ export const deleteMember = ({
     api: Api;
 }): ThunkAction<
     Promise<void>,
-    MembersState & OrganizationState & OrganizationKeyState & OrganizationRolesState,
+    MembersState & OrganizationState & OrganizationKeyState & OrganizationRolesState & OrgKeyRolesState,
     ProtonThunkArguments,
     UnknownAction
 > => {

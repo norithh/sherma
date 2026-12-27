@@ -7,12 +7,12 @@ import { c } from 'ttag';
 import { useNotifications } from '@proton/app-context/useNotifications';
 import { DashboardCard, DashboardCardContent } from '@proton/atoms/DashboardCard/DashboardCard';
 import { DashboardGrid, DashboardGridSectionHeader } from '@proton/atoms/DashboardGrid/DashboardGrid';
+import { ProtonBadge } from '@proton/atoms/ProtonBadge/ProtonBadge';
 import useScrollIntoView from '@proton/hooks/useScrollIntoView';
 import { IcLink } from '@proton/icons/icons/IcLink';
 import { textToClipboard } from '@proton/shared/lib/helpers/browser';
 import clsx from '@proton/utils/clsx';
 
-import ProtonBadge from '../../components/protonBadge/ProtonBadge';
 import SettingsSectionTitle from '../account/SettingsSectionTitle';
 import { SettingsLayoutVariant } from './interface';
 
@@ -25,6 +25,8 @@ interface SubSettingsSectionProps extends ComponentPropsWithoutRef<'div'> {
     beta?: boolean;
     children: ReactNode;
     variant?: SettingsLayoutVariant;
+    /** Card variant: the children draw their own cards, so they aren't wrapped in one */
+    hasOwnCard?: boolean;
 }
 
 const SubSettingsSection = ({
@@ -35,6 +37,7 @@ const SubSettingsSection = ({
     children,
     className,
     variant = SettingsLayoutVariant.Default,
+    hasOwnCard = false,
     ...rest
 }: SubSettingsSectionProps) => {
     const ref = useRef<HTMLDivElement>(null);
@@ -86,9 +89,13 @@ const SubSettingsSection = ({
                     {linkElement}
                     <DashboardGrid as="div">
                         {title && !invisibleTitle && <DashboardGridSectionHeader title={title} />}
-                        <DashboardCard>
-                            <DashboardCardContent>{children}</DashboardCardContent>
-                        </DashboardCard>
+                        {hasOwnCard ? (
+                            children
+                        ) : (
+                            <DashboardCard>
+                                <DashboardCardContent>{children}</DashboardCardContent>
+                            </DashboardCard>
+                        )}
                     </DashboardGrid>
                 </div>
             </section>

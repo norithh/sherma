@@ -35,20 +35,22 @@ describe('domains', () => {
             return { Domains: [{ ID: '1' }] };
         });
         const extraThunkArguments = { api } as unknown as ProtonThunkArguments;
+        const permissions = userPermissions ? getOrgPermissions(userPermissions.Permissions, isOwner) : null;
         const { store } = getTestStore({
             reducer: { ...userReducer, ...userPermissionsReducer, ...domainsReducer },
             preloadedState: {
-                // The user slice only ever stores formatUser() output, and the gate now depends on
-                // isAdmin/isSelf via the AdminRoleMVP-off branch of userPermissions.
+                // The user slice only ever stores formatUser() output.
                 user: getModelState(formatUser(user)),
                 userPermissions: getModelState(
                     userPermissions && {
                         ...userPermissions,
-                        permissions: getOrgPermissions(userPermissions.Permissions, isOwner),
+                        permissions,
                         role: user.Role,
-                        // Preloaded cases stand in for API-provided permissions, i.e. AdminRoleMVP on.
-                        // The legacy path is covered by the cases that let the real thunk run.
-                        isLegacyPermissionModel: false,
+                        canReadDomains: !!(
+                            permissions?.['account.domain.read'] || permissions?.['account.sso_config.read']
+                        ),
+                        canReadMembers: !!permissions?.['account.user.read'],
+                        isOrganizationOwner: isOwner,
                     }
                 ),
             },
@@ -70,22 +72,6 @@ describe('domains', () => {
         const { store } = setup({ user: { ...defaultUser, Role: USER_ROLES.FREE_ROLE } });
         await store.dispatch(domainsThunk());
         expect(selectDomains(store.getState())).toMatchObject(getState([], 0));
-    });
-
-    it('should fetch domains for a legacy self-admin when AdminRoleMVP is off', async () => {
-        const { store } = setup({
-            user: {
-                ...defaultUser,
-                Role: USER_ROLES.ADMIN_ROLE,
-                Subscribed: PRODUCT_BIT.VPN,
-            },
-        });
-        await store.dispatch(domainsThunk());
-        expect(selectDomains(store.getState())).toMatchObject(getState([{ ID: '1' }], 1));
-        store.dispatch(
-            getServerEvent({ Domains: [{ ID: '2', Domain: { ID: '2' } as Domain, Action: EVENT_ACTIONS.CREATE }] })
-        );
-        expect(selectDomains(store.getState())).toMatchObject(getState([{ ID: '1' }, { ID: '2' }], 1));
     });
 
     it('should fetch domains for a non-admin user with the sso_config.read or domain.read permission', async () => {
@@ -120,6 +106,8 @@ describe('domains', () => {
                 Role: USER_ROLES.ADMIN_ROLE,
                 Subscribed: PRODUCT_BIT.MAIL,
             },
+            userPermissions: { Roles: [], Permissions: [], ShowAdminRolesUI: false },
+            isOwner: true,
         });
         await store.dispatch(domainsThunk());
         expect(selectDomains(store.getState())).toMatchObject(getState([{ ID: '1' }], 1));
@@ -160,23 +148,9 @@ describe('domains', () => {
         expect(selectDomains(store.getState())).toMatchObject(getState([{ ID: '1' }], 1));
     });
 
-    // Impersonation: a login-as-member sub-session has isSelf === false, so the synthesised
-    // permission map denies it even for a Role 2 target. Restore the pre-flag behaviour, since such
-    // a session could read domains before the permission gates existed.
-    it('should fetch domains for an impersonated admin when AdminRoleMVP is off', async () => {
-        const { store } = setup({
-            user: {
-                ...defaultUser,
-                Role: USER_ROLES.ADMIN_ROLE,
-                Subscribed: PRODUCT_BIT.MAIL,
-                OrganizationPrivateKey: 'org-key',
-            },
-        });
-        await store.dispatch(domainsThunk());
-        expect(selectDomains(store.getState())).toMatchObject(getState([{ ID: '1' }], 1));
-    });
-
-    it('should not fetch domains for an impersonated admin when AdminRoleMVP is on', async () => {
+    // Impersonation: a login-as-member sub-session has isSelf === false, so only the permissions
+    // the API returns count, never the admin role.
+    it('should not fetch domains for an impersonated admin without permissions', async () => {
         const { store, api } = setup({
             user: {
                 ...defaultUser,
@@ -206,7 +180,9 @@ describe('domains', () => {
                 ShowAdminRolesUI: false,
                 permissions: getOrgPermissions(['account.domain.read'], false),
                 role: USER_ROLES.MEMBER_ROLE,
-                isLegacyPermissionModel: false,
+                canReadDomains: true,
+                canReadMembers: false,
+                isOrganizationOwner: false,
             })
         );
         expect(selectDomains(store.getState()).meta.fetchedAt).toBe(0);

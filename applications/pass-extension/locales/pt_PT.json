@@ -182,7 +182,7 @@
         "Continuar"
       ],
       "Continue offline": [
-        "Continuar offline"
+        "Continuar ''off-line''"
       ],
       "Copy": [
         "Copiar"
@@ -363,9 +363,6 @@
       ],
       "Enable ${ DARK_WEB_MONITORING_NAME }": [
         "Ative o ${ DARK_WEB_MONITORING_NAME }"
-      ],
-      "Enable offline mode": [
-        "Ativar modo ''off-line''"
       ],
       "Enable this alias to receive emails sent to this alias": [
         "Ative este alias para receber e-mails enviados para este alias."
@@ -685,6 +682,9 @@
       "Saving passkey...": [
         "A guardar a chave de acesso..."
       ],
+      "Scan QR code from the current page": [
+        "Digitalizar código QR da página atual"
+      ],
       "Section name": [
         "Nome da secção"
       ],
@@ -706,8 +706,14 @@
       "Set access level": [
         "Definir o nível de acesso"
       ],
+      "Set expiration time": [
+        "Definir tempo de expiração"
+      ],
       "Set extra password": [
         "Defina uma palavra-passe adicional"
+      ],
+      "Set up offline access": [
+        "Configurar o acesso ''off-line''"
       ],
       "Setup 2FA": [
         "Configurar 2FA"
@@ -808,7 +814,7 @@
         "Desbloquear"
       ],
       "Unlock offline with password": [
-        "Desbloquear o modo offline por palavra-passe"
+        "Desbloquear o modo ''off-line'' com palavra-passe"
       ],
       "Unpin item": [
         "Desafixar item"
@@ -1090,13 +1096,13 @@
         "Erro de autenticação"
       ],
       "Authentication failed. Confirm your ${ BRAND_NAME } password in order to proceed with the export": [
-        "Erro na autenticação. Confirme a sua palavra-passe ${ BRAND_NAME } para prosseguir com a exportação."
+        "Autenticação falhou. Por favor, confirme a sua palavra-passe de ${ BRAND_NAME } para poder prosseguir com a exportação."
       ],
       "Authentication failed. Confirm your backup password in order to proceed with the export": [
         "Erro na autenticação. Confirme a sua palavra-passe de backup para prosseguir com a exportação."
       ],
       "Authentication failed. Confirm your extra password in order to proceed with the export": [
-        "Erro na autenticação. Confirme a sua palavra-passe adicional para prosseguir com a exportação."
+        "Autenticação falhou. Por favor, confirme a sua palavra-passe adicional para prosseguir com a exportação"
       ],
       "Authentication failed. Confirm your second password in order to proceed with the export": [
         "Falha na autenticação. Confirme a sua segunda palavra-passe para prosseguir com a exportação"
@@ -1159,6 +1165,9 @@
       "Could not retrieve user invites for the \"${ vaultName }\" vault": [
         "Não foi possível recuperar os convites para o cofre «${ vaultName }»."
       ],
+      "Could not scan this page.": [
+        "Não foi possível digitalizar esta página."
+      ],
       "Could not validate addresses at the moment.": [
         "Não foi possível validar os endereços neste momento."
       ],
@@ -1213,9 +1222,6 @@
       ],
       "Expiration must be between 1 hour and 1 year": [
         "A expiração deve ser entre 1 hora e 1 ano"
-      ],
-      "Failed loading group members": [
-        "Falha ao carregar membros do grupo"
       ],
       "Failed removing the invite.": [
         "Erro ao remover o convite"
@@ -1618,7 +1624,7 @@
         "A palavra-passe extra está errada"
       ],
       "Wrong password": [
-        "A palavra-passe está errada."
+        "Palavra-passe errada"
       ],
       "Wrong PIN code. Try again.": [
         "Código PIN errado. Tente novamente."
@@ -2015,6 +2021,9 @@
       "2FA code copied to clipboard": [
         "Código 2FA copiado para a área de transferência"
       ],
+      "2FA secret key added.": [
+        "Adicionada chave secreta da 2FA."
+      ],
       "7 days to try premium features for free. Only during your first week of ${ BRAND_NAME }.": [
         "7 dias para experimentar gratuitamente as funcionalidades premium. Apenas durante a sua primeira semana com a ${ BRAND_NAME }."
       ],
@@ -2056,9 +2065,6 @@
       ],
       "Access tokens, used together with ${ passCliLink }, allow you to automate CI/CD or give your AI agent scoped access to what it needs to run its job.": [
         "Os tokens de acesso, utilizados em conjunto com o ${ passCliLink }, permitem-lhe automatizar CI/CD ou conceder ao seu agente de IA um acesso delimitado ao que necessita para executar o seu trabalho."
-      ],
-      "Access your ${ PASS_SHORT_APP_NAME } data if you lose internet connectivity or if ${ BRAND_NAME } servers are unreachable.": [
-        "Aceda aos seus dados do ${ PASS_SHORT_APP_NAME } se perder a ligação à Internet ou se os servidores ${ BRAND_NAME } não estiverem acessíveis."
       ],
       "Access your passwords on the go with our mobile apps.": [
         "Aceda às suas palavras-passe em qualquer lugar com as nossas aplicações móveis."
@@ -2220,7 +2226,7 @@
         "Escolha os cofres para \"${ token.Name }\" e defina \"Visualizador\" ou \"Editor\" para cada um. O acesso do \"Gestor\" (se existir) é apresentado apenas para leitura."
       ],
       "Close this window in order to use a security key or another passkey.": [
-        "Feche esta janela para utilizar um código de segurança ou outra chave de acesso."
+        "Feche esta janela para utilizar uma chave de segurança ou outra chave de acesso."
       ],
       "Close this window in order to use another passkey manager.": [
         "Feche esta janela para utilizar outro gestor de chaves de acesso."
@@ -2382,7 +2388,7 @@
         "Insira o código de verificação. Dígito ${ digit }."
       ],
       "Enter your extra password": [
-        "Introduza a sua palavra-passe adicional"
+        "Insira a sua palavra-passe adicional"
       ],
       "Enter your PIN code": [
         "Introduza o seu código PIN"
@@ -2399,9 +2405,6 @@
       "Expires in": [
         "Expira em"
       ],
-      "Expires in ${ remainingTime }": [
-        "Expira em ${ remainingTime }"
-      ],
       "Expires on ${ formattedDate }": [
         "Expira em ${ formattedDate }"
       ],
@@ -2409,10 +2412,10 @@
         "A exportar os seus dados..."
       ],
       "Extra password successfully created": [
-        "A palavra-passe adicional foi criada."
+        "A palavra-passe adicional foi criada"
       ],
       "Extra password successfully removed": [
-        "A palavra-passe adicional foi removida."
+        "A palavra-passe adicional foi removida"
       ],
       "Failed updating your vault organization": [
         "Falha ao atualizar a sua organização de cofres"
@@ -2462,7 +2465,7 @@
         "A gerar o pseudónimo..."
       ],
       "Get unlimited aliases, enjoy exclusive features, and support us by subscribing to Pass Plus.": [
-        "Obtenha aliases ilimitados, desfrute de funcionalidades exclusivas e apoie-nos ao subscrever ao plano Plus."
+        "Obtenha pseudónimos ilimitados, desfrute das funcionalidades exclusivas, e suporte-nos ao subscrever o Pass Plus."
       ],
       "Get unlimited aliases, enjoy exclusive features, and unlock all premium ${ BRAND_NAME } services by upgrading to ${ unlimited }.": [
         "Obtenha pseudónimos ilimitados, desfrute de funcionalidades exclusivas, e desbloqueie todos os serviços Premium da ${ BRAND_NAME } ao atualizar para o ${ unlimited }."
@@ -2485,14 +2488,11 @@
       "Import the CSV file below.": [
         "Importe o ficheiro CSV abaixo."
       ],
-      "Important:": [
-        "Importante:"
-      ],
       "Imported on ${ date }": [
         "Importado em ${ date }"
       ],
       "In ${ PASS_SHORT_APP_NAME }, an item note is encrypted with the item encryption key and only users who have access to the item can view the note. Not even ${ BRAND_NAME } or SimpleLogin can see it.": [
-        "No ${ PASS_SHORT_APP_NAME }, uma nota de item é encriptada com a chave de encriptação do item e apenas os utilizadores com acesso ao item podem ver a nota. Nem o ${ BRAND_NAME } nem o SimpleLogin conseguem vê-la."
+        "No ${ PASS_SHORT_APP_NAME }, uma nota de item é encriptada com a chave de encriptação do item e apenas os utilizadores com acesso ao item podem ver a nota. Nem o ${ BRAND_NAME } ou o SimpleLogin conseguem vê-la."
       ],
       "In order to get the best experience out of ${ PASS_APP_NAME }, please grant the necessary extension permissions": [
         "Para obter a melhor experiência com ${ PASS_APP_NAME }, conceda as permissões necessárias para a extensão."
@@ -2557,6 +2557,9 @@
       ],
       "Item successfully unpinned": [
         "O item foi desfixado."
+      ],
+      "Keep access to your ${ PASS_SHORT_APP_NAME } data when you're offline or when ${ BRAND_NAME } servers can't be reached.": [
+        "Mantenha o acesso aos seus dados do ${ PASS_SHORT_APP_NAME } quando estiver ''off-line'' ou quando não for possível contactar os servidores do ${ BRAND_NAME }."
       ],
       "Latest breach on ${ formattedDate }": [
         "Última violação em ${ formattedDate }"
@@ -2716,7 +2719,7 @@
         "A propriedade foi transferida com sucesso. Já não é o proprietário deste cofre."
       ],
       "Pass Plus trial": [
-        "Avaliação do Pass Plus"
+        "Teste do Pass Plus"
       ],
       "Passkey sign-in": [
         "Iniciar sessão com chave de acesso"
@@ -2750,16 +2753,16 @@
         "Verifique a sua pasta de spam ou tente reenviar o código."
       ],
       "Please confirm your ${ BRAND_NAME } password in order to enable offline mode": [
-        "Confirme a sua palavra-passe da ${ BRAND_NAME } para ativar o modo offline."
+        "Por favor, confirme a sua palavra-passe da ${ BRAND_NAME } para poder ativar o modo ''off-line''"
       ],
       "Please confirm your ${ BRAND_NAME } password in order to export your ${ PASS_APP_NAME } data": [
         "Confirme a sua palavra-passe da ${ BRAND_NAME } para exportar os seus dados do ${ PASS_APP_NAME }."
       ],
       "Please confirm your backup password": [
-        "Confirme a palavra-passe de backup"
+        "Por favor, confirme a sua palavra-passe da cópia de segurança"
       ],
       "Please confirm your backup password in order to auto-lock with biometrics.": [
-        "Confirme a sua palavra-passe de backup para o bloqueio automático com dados biométricos."
+        "Por favor, confirme a sua palavra-passe da cópia de segurança para poder bloquear automaticamente com os dados biométricos."
       ],
       "Please confirm your backup password in order to auto-lock with your password.": [
         "Confirme a sua palavra-passe de backup para o bloqueio automático com a sua palavra-passe."
@@ -2771,19 +2774,19 @@
         "Confirme a sua palavra-passe de backup para exportar os seus dados do ${ PASS_APP_NAME }."
       ],
       "Please confirm your backup password in order to unregister your current lock.": [
-        "Confirme a sua palavra-passe de backup para cancelar o registo do bloqueio atual."
+        "Por favor, confirme a sua palavra-passe da cópia de segurança para poder cancelar o registo do bloqueio atual."
       ],
       "Please confirm your backup password in order to update the auto-lock time.": [
-        "Confirme a sua palavra-passe de backup para atualizar o tempo de bloqueio automático."
+        "Por favor, confirme a sua palavra-passe da cóopia de segurança para poder atualizar o tempo de bloqueio automático."
       ],
       "Please confirm your extra password": [
-        "Confirme a palavra-passe adicional"
+        "Por favor, confirme a sua palavra-passe adicional"
       ],
       "Please confirm your extra password in order to auto-lock with biometrics.": [
-        "Confirme a sua palavra-passe adicional para o bloqueio automático com dados biométricos."
+        "Por favor, confirme a sua palavra-passe adicional para poder bloquear automaticamente com os dados biométricos."
       ],
       "Please confirm your extra password in order to auto-lock with your extra password.": [
-        "Confirme a sua palavra-passe adicional para o bloqueio automático com a sua palavra-passe adicional."
+        "Por favor, confirme a sua palavra-passe adicional para poder bloquear automaticamente com a sua palavra-passe adicional."
       ],
       "Please confirm your extra password in order to enable offline mode": [
         "Confirme a sua palavra-passe adicional para ativar o modo offline."
@@ -2792,22 +2795,22 @@
         "Confirme a sua palavra-passe adicional para exportar os seus dados do ${ PASS_APP_NAME }."
       ],
       "Please confirm your extra password in order to unregister your current lock.": [
-        "Confirme a sua palavra-passe adicional para cancelar o registo do bloqueio atual."
+        "Por favor, confirme a sua palavra-passe adicional para poder cancelar o registo do bloqueio atual."
       ],
       "Please confirm your extra password in order to update the auto-lock time.": [
         "Confirme a sua palavra-passe adicional para atualizar o tempo de bloqueio automático."
       ],
       "Please confirm your password": [
-        "Confirme a palavra-passe."
+        "Por favor, confirme a sua palavra-passe"
       ],
       "Please confirm your password in order to auto-lock with biometrics.": [
-        "Confirme a sua palavra-passe para o bloqueio automático com dados biométricos."
+        "Por favor, confirme a sua palavra-passe para poder bloquear automaticamente com os dados biométricos."
       ],
       "Please confirm your password in order to auto-lock with your password.": [
         "Confirme a sua palavra-passe para o bloqueio automático com a sua palavra-passe."
       ],
       "Please confirm your password in order to unregister your current lock.": [
-        "Confirme a sua palavra-passe para cancelar o registo do bloqueio atual."
+        "Por favor, confirme a sua palavra-passe para poder cancelar o registo do bloqueio atual."
       ],
       "Please confirm your password in order to update the auto-lock time.": [
         "Confirme a sua palavra-passe para atualizar o tempo de bloqueio automático."
@@ -2819,25 +2822,25 @@
         "Confirme o seu código PIN para editar esta configuração."
       ],
       "Please confirm your second password": [
-        "Confirme a sua segunda palavra-passe"
+        "Por favor, confirme a sua segunda palavra-passe"
       ],
       "Please confirm your second password in order to auto-lock with biometrics.": [
-        "Confirme a sua segunda palavra-passe para o bloqueio automático com dados biométricos."
+        "Por favor, confirme a sua segunda palavra-passe para poder bloquear automaticamente com os dados biométricos."
       ],
       "Please confirm your second password in order to auto-lock with your password.": [
-        "Confirme a sua segunda palavra-passe para o bloqueio automático com a sua palavra-passe."
+        "Por favor, confirme a sua segunda palavra-passe para poder bloquear automaticamente com a sua palavra-passe."
       ],
       "Please confirm your second password in order to enable offline mode": [
-        "Confirme a sua segunda palavra-passe para ativar o modo ''off-line''."
+        "Por favor, confirme a sua segunda palavra-passe para poder ativar o modo ''off-line''"
       ],
       "Please confirm your second password in order to export your ${ PASS_APP_NAME } data": [
-        "Confirme a sua segunda palavra-passe para exportar os seus dados do ${ PASS_APP_NAME }."
+        "Por favor, confirme a sua segunda palavra-passe para poder exportar os seus dados do ${ PASS_APP_NAME }."
       ],
       "Please confirm your second password in order to unregister your current lock.": [
         "Confirme a sua segunda palavra-passe para cancelar o registo do seu bloqueio atual."
       ],
       "Please confirm your second password in order to update the auto-lock time.": [
-        "Confirme a sua segunda palavra-passe para atualizar o tempo de bloqueio automático."
+        "Por favor, confirme a sua segunda palavra-passe para atualizar o tempo de bloqueio automático."
       ],
       "Please consider leaving a review.": [
         "Considere deixar um comentário."
@@ -3156,7 +3159,7 @@
         "Para manter o seu endereço de e-mail pessoal oculto, pode criar um alias de contacto para ocultar o seu endereço."
       ],
       "To migrate data from another password manager, go to the password manager, export your data, then upload it to ${ PASS_APP_NAME }. Once your data has been imported, delete the exported file.": [
-        "Para migrar dados de outro gestor de palavras-passe, aceda ao gestor de palavras-passe, exporte os seus dados e envie-os para o ${ PASS_APP_NAME }. Depois de os seus dados serem importados, elimine o ficheiro exportado.\""
+        "Para migrar os dados de outro gestor de palavras-passe, vá para o gestor de palavras-passe, exporte os seus dados e envie-os para o ${ PASS_APP_NAME }. Depois de os seus dados serem importados, elimine o ficheiro exportado.\""
       ],
       "To review your imported data, click on the ${ PASS_APP_NAME } icon in your browser toolbar.": [
         "Para consultar os seus dados importados, clique no ícone do ${ PASS_APP_NAME } na barra de ferramentas do seu navegador."
@@ -3228,7 +3231,7 @@
         "Melhore o seu plano agora para desbloquear funcionalidades premium"
       ],
       "Upgrade to ${ PASS_APP_NAME } Plus to create access tokens and use ${ PASS_APP_NAME } programmatically.": [
-        "Atualize para o ${ PASS_APP_NAME } Plus para criar tokens de acesso e utilizar o ${ PASS_APP_NAME } de forma programática."
+        "Atualize para o ${ PASS_APP_NAME } Plus para criar códigos de acesso e utilizar o ${ PASS_APP_NAME } de forma programática."
       ],
       "Upgrade to a paid plan to create multiple vaults.": [
         "Atualize o seu plano para um plano pago e crie vários cofres."
@@ -3276,12 +3279,6 @@
       "Viewer": [
         "Visualizador"
       ],
-      "Viewers can still autofill passwords, but won't see them in ${ PASS_APP_NAME }. This discourages casual viewing and reduces the risk of accidental disclosure.": [
-        "Os visualizadores ainda podem autopreencher as palavras-passe, mas não as irá ver no ${ PASS_APP_NAME }. Isto desencoraja a visualização casual e reduz o risco de divulgação acidental."
-      ],
-      "Viewers can still autofill. Editors and admins always see passwords.": [
-        "Os visualizadores ainda podem autopreencher. Os editores e os administradores veem sempre as palavras-passe."
-      ],
       "We are having trouble syncing data to your local storage. Please make sure you have sufficient disk space for ${ PASS_SHORT_APP_NAME } to work smoothly.": [
         "Estamos a ter problemas em sincronizar os dados para o seu armazenamento local. Assegure-se que tem espaço suficiente no disco para o ${ PASS_SHORT_APP_NAME } funcionar corretamente."
       ],
@@ -3320,13 +3317,13 @@
         "Agora pode utilizar a sua palavra-passe de segurança para aceder ao ${ PASS_SHORT_APP_NAME } offline"
       ],
       "You can now use your extra password to access ${ PASS_SHORT_APP_NAME } offline": [
-        "Agora pode utilizar a sua palavra-passe adicional para aceder ao ${ PASS_SHORT_APP_NAME } offline"
+        "Agora pode utilizar a sua palavra-passe adicional para aceder ao ${ PASS_SHORT_APP_NAME } ''off-line''"
       ],
       "You can now use your second password to access ${ PASS_SHORT_APP_NAME } offline": [
-        "Agora pode utilizar a sua segunda palavra-passe para aceder ao ${ PASS_SHORT_APP_NAME } offline"
+        "Agora pode utilizar a sua segunda palavra-passe adicional para aceder ao ${ PASS_SHORT_APP_NAME } ''off-line''"
       ],
-      "You can turn on offline mode any time in ${ BRAND_NAME } Pass settings": [
-        "Pode ativar o modo ''off-line'' a qualquer momento nas definições do ${ BRAND_NAME } Pass"
+      "You can set up offline access any time in ${ PASS_APP_NAME } settings": [
+        "Pode configurar o acesso ''off-line'' em qualquer altura nas definições do ${ PASS_APP_NAME }"
       ],
       "You cannot change the mailboxes for this alias.": [
         "Não pode alterar as caixas de correio para este alias."
@@ -3379,7 +3376,7 @@
         "Poderá personalizar as configurações do seu domínio (aliases de e-mail catch-all, nome a mostar por defeito para aliases, etc.) após verificar o seu domínio."
       ],
       "You will be logged out and need to log in again on all of your other devices.": [
-        "Será desconectado e terá de iniciar sessão novamente em todos os seus outros dispositivos."
+        "Será desligado e terá de iniciar a sessão novamente em todos os seus outros dispositivos."
       ],
       "You will be notified of data breaches for these email addresses.": [
         "Será notificado sobre incidentes de dados destes endereços de e-mail."
@@ -3418,7 +3415,7 @@
         "o seu domínio"
       ],
       "Your files will be encrypted and then saved": [
-        "Os seus ficheiros serão encriptados e depois guardados."
+        "Os seus ficheiros serão encriptados e depois guardados"
       ],
       "Your information was found on ${ displayedDate }": [
         "As suas informações foram encontradas em ${ displayedDate }"
@@ -3854,6 +3851,9 @@
       ],
       "Email or username": [
         "Email ou utilizador"
+      ],
+      "Email suggestions": [
+        "Sugestões de ''e-mail''"
       ],
       "Empty trash": [
         "Esvaziar o lixo"
@@ -4312,7 +4312,7 @@
         "Chave privada"
       ],
       "Private Key": [
-        "Chave privada"
+        "Chave Privada"
       ],
       "Product": [
         "Produto"
@@ -4373,6 +4373,9 @@
       ],
       "Save passkeys": [
         "Guardar as chaves de acesso"
+      ],
+      "Scrollable content": [
+        "Conteúdo deslizável"
       ],
       "Second password": [
         "Segunda palavra-passe"
@@ -4515,6 +4518,9 @@
       "Tier/Status": [
         "Nível/Estado"
       ],
+      "Time": [
+        "Hora"
+      ],
       "Title": [
         "Título"
       ],
@@ -4627,7 +4633,7 @@
         "Nome da Carteira"
       ],
       "Weak": [
-        "Fraco"
+        "Fraca"
       ],
       "Website": [
         "Sítio web"
@@ -5229,6 +5235,34 @@
         "Claro"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } h",
+        "${ hours } h"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5 h",
+        "${ hoursInt }.5 h"
+      ],
+      "${ minutes } min": [
+        "${ minutes } min",
+        "${ minutes } min"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } hora",
+        "${ hours } horas"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5 hora.",
+        "${ hoursInt }.5 horas."
+      ],
+      "${ minutes } minute": [
+        "${ minutes } minuto",
+        "${ minutes } minutos"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "${ BRAND_NAME } endereços"
@@ -5246,7 +5280,7 @@
         "Os códigos de acesso não estão incluídos no seu plano"
       ],
       "Access tokens require ${ PASS_APP_NAME } Plus": [
-        "Os tokens de acesso requerem o ${ PASS_APP_NAME } Plus"
+        "Os códigos de acesso requerem o ${ PASS_APP_NAME } Plus"
       ],
       "Account protection": [
         "Proteção da conta"
@@ -5426,9 +5460,6 @@
       "Email": [
         "E-mail"
       ],
-      "Enable offline mode": [
-        "Ativar modo de ''off-line''"
-      ],
       "Encrypted import": [
         "Importação encriptada"
       ],
@@ -5439,19 +5470,19 @@
         "Introduza o código do cupão"
       ],
       "Enter your ${ BRAND_NAME } password": [
-        "Introduza a sua palavra-passe do ${ BRAND_NAME }"
+        "Insira a sua palavra-passe do ${ BRAND_NAME }"
       ],
       "Enter your backup password": [
-        "Introduza a sua palavra-passe de backup."
+        "Insira a sua palavra-passe da cópia de segurança"
       ],
       "Enter your extra password": [
-        "Introduza a sua palavra-passe adicional"
+        "Insira a sua palavra-passe adicional"
       ],
       "Enter your PIN": [
         "Introduza o seu código PIN"
       ],
       "Enter your second password": [
-        "Introduza a sua segunda palavra-passe"
+        "Insira a sua segunda palavra-passe"
       ],
       "Excluded items": [
         "Itens excluídos"
@@ -5500,9 +5531,6 @@
       ],
       "Hide my email": [
         "Ocultar o meu ''e-mail''"
-      ],
-      "Hide passwords from viewers?": [
-        "Ocultar palavras-passe dos visualizadores?"
       ],
       "Hide-my-email aliases": [
         "Pseudónimos hide-my-email"
@@ -5680,7 +5708,7 @@
         "Palavra-passe"
       ],
       "Password Health": [
-        "Estado das palavras-passe"
+        "Estado das Palavras-passe"
       ],
       "Password managers": [
         "Gestores de palavras-passe"
@@ -5765,9 +5793,6 @@
       "Select your password manager": [
         "Selecione o seu gestor de palavras-passe"
       ],
-      "Set access level": [
-        "Definir o nível de acesso"
-      ],
       "Set extra password": [
         "Defina uma palavra-passe adicional"
       ],
@@ -5776,6 +5801,9 @@
       ],
       "Set up 2FA for more security": [
         "Configure a autenticação A2F para mais segurança"
+      ],
+      "Set up offline access": [
+        "Configurar o acesso ''off-line''"
       ],
       "Settings": [
         "Definições"
@@ -5989,7 +6017,7 @@
     },
     "Warning": {
       "${ BRAND_NAME } password is required": [
-        "A palavra-passe da ${ BRAND_NAME } é obrigatória."
+        "A palavra-passe da ${ BRAND_NAME } é obrigatória"
       ],
       "${ modeLabelStong } provides powerful control, but a single error can cause autofill to match and fill data on fraudulent or phishing websites.": [
         "O \"${ modeLabelStong }\" oferece um controlo poderoso, mas um único erro pode fazer com que o preenchimento automático corresponda e preencha dados em sítios web fraudulentos ou de phishing."
@@ -6087,10 +6115,10 @@
         "A palavra-passe adicional não pode estar vazia."
       ],
       "Extra password is required": [
-        "A palavra-passe adicional é necessária."
+        "A palavra-passe adicional é necessária"
       ],
       "Extra password should have at least 8 characters": [
-        "A palavra-passe adicional deve ter pelo menos 8 caracteres."
+        "A palavra-passe adicional deve ter pelo menos 8 carateres."
       ],
       "Failed to autotype. Please make sure ${ PASS_APP_NAME } has the necessary permissions and try again (${ error }).": [
         "Falha na escrita automática. Certifique-se de que o ${ PASS_APP_NAME } tem as permissões necessárias e tente novamente (${ error })."
@@ -6150,6 +6178,9 @@
       "No password manager selected": [
         "Nenhum gestor de palavras-passe selecionado"
       ],
+      "No QR code found. Make sure it is visible on the page and try again.": [
+        "Não foi encontrado nenhum código QR. Certifique-se de que está visível na página e tente novamente."
+      ],
       "No results": [
         "Sem resultados"
       ],
@@ -6172,7 +6203,7 @@
         "A frase-passe é obrigatória"
       ],
       "Passwords do not match": [
-        "As palavras-passe não correspondem."
+        "As palavras-passe não coincidem"
       ],
       "Please contact us to investigate the issue": [
         "Contacte-nos para investigar o problema."
@@ -6216,11 +6247,14 @@
       "This item is currently shared. Moving it to another vault will remove access for all other users.": [
         "Este item está atualmente partilhado. Movê-lo para outro cofre removerá o acesso de todos os outros utilizadores."
       ],
+      "This QR code is not a 2FA code. Open the page with your 2FA setup QR code and try again.": [
+        "O código QR não é um código de 2FA. Abra a página com o código QR da configuração de 2FA e tente novamente."
+      ],
       "Title is required": [
         "O título é obrigatório."
       ],
       "Too many attempts": [
-        "Ocorreu muitas tentativas."
+        "Demasiadas tentativas"
       ],
       "Transfer ownership of this vault to ${ email }?": [
         "Transferir a propriedade deste cofre para ${ email }?"

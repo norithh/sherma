@@ -1,5 +1,5 @@
 import { COUPON_CODES } from '../constants';
-import { blackFriday2026Metadata } from './configs/black-friday-2026';
+import { degoogleMetadata } from './configs/degoogle';
 import { monthlyNudgeMetadata } from './configs/monthly-nudge';
 import { porkbunMetadata } from './configs/porkbun';
 import { tryDuo2026Metadata } from './configs/try-duo-2026';
@@ -25,12 +25,6 @@ describe('getStaticCouponConfig', () => {
         expect(getStaticCouponConfig('  annualoffer25  ')).toBe(monthlyNudgeMetadata);
     });
 
-    it('matches blackFriday2026 config coupons', () => {
-        expect(getStaticCouponConfig(COUPON_CODES.BLACK_FRIDAY_2026_NEW)).toBe(blackFriday2026Metadata);
-        expect(getStaticCouponConfig(COUPON_CODES.BLACK_FRIDAY_2026_BUNDLE)).toBe(blackFriday2026Metadata);
-        expect(getStaticCouponConfig('bf2026bundle')).toBe(blackFriday2026Metadata);
-    });
-
     it('matches porkbun config by coupon code', () => {
         expect(getStaticCouponConfig(COUPON_CODES.PORKBUN)).toBe(porkbunMetadata);
         expect(getStaticCouponConfig('porkbun')).toBe(porkbunMetadata);
@@ -41,7 +35,12 @@ describe('getStaticCouponConfig', () => {
         expect(getStaticCouponConfig('tryduo2026')).toBe(tryDuo2026Metadata);
     });
 
+    it('matches the DeGoogle config by coupon code, whatever the case', () => {
+        expect(getStaticCouponConfig(COUPON_CODES.DEGOOGLE)).toBe(degoogleMetadata);
+        expect(getStaticCouponConfig('degoogle')).toBe(degoogleMetadata);
+    });
+
     it('does not match configs that rely on special cases instead of coupon codes', () => {
-        expect(getStaticCouponConfig('BF25PROMO')).toBeUndefined();
+        expect(getStaticCouponConfig('SAVE')).toBeUndefined();
     });
 });

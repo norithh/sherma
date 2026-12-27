@@ -30,6 +30,26 @@ describe('getWhatsIncluded', () => {
     });
 });
 
+describe('getWhatsIncluded writing assistant for Family and Duo', () => {
+    const getTexts = (plan: PLANS, scribeToLumo: boolean) => {
+        return getWhatsIncluded({
+            planIDs: { [plan]: 1 },
+            plansMap: getTestPlansMap('USD'),
+            freePlan: FREE_PLAN,
+            scribeToLumo,
+            lumoPlans2026: false,
+        }).map((item) => item.text);
+    };
+
+    it.each([PLANS.FAMILY, PLANS.DUO])('leaves the writing assistant out of %s with ScribeToLumo on', (plan) => {
+        expect(getTexts(plan, true).filter((text) => text.includes('writing assistant'))).toEqual([]);
+    });
+
+    it.each([PLANS.FAMILY, PLANS.DUO])('lists Proton Scribe for %s with ScribeToLumo off', (plan) => {
+        expect(getTexts(plan, false)).toContain('Proton Scribe writing assistant');
+    });
+});
+
 describe('getWhatsIncluded with LumoPlans2026', () => {
     const plansMap = getTestPlansMap('USD');
 
@@ -78,7 +98,7 @@ describe('getWhatsIncluded with LumoPlans2026', () => {
         expect(getTexts({ [PLANS.MAIL_PRO]: 1, [ADDON_NAMES.LUMO_MAIL_PRO]: 1 }, true)).toEqual([
             ...withoutAddon,
             'Access to advanced AI models',
-            'Unlimited daily chats',
+            'More daily chats',
             'Full chat history with search',
             'Large file upload support',
             'API access, with 15 credits a month per user',
@@ -88,7 +108,7 @@ describe('getWhatsIncluded with LumoPlans2026', () => {
     it('keeps the current Lumo Plus benefits when the flag is off', () => {
         expect(getTexts({ [PLANS.LUMO]: 1 }, false)).toEqual([
             'Access to advanced AI models',
-            'Unlimited daily chats',
+            'More daily chats',
             'Full chat history with search',
             'Large file upload support',
         ]);

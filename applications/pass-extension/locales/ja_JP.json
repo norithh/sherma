@@ -316,6 +316,9 @@
       "Dismiss": [
         "却下"
       ],
+      "Dismiss notification": [
+        "通知を消去"
+      ],
       "Do not show again": [
         "今後表示しない"
       ],
@@ -351,9 +354,6 @@
       ],
       "Enable ${ DARK_WEB_MONITORING_NAME }": [
         "${ DARK_WEB_MONITORING_NAME } を有効にする"
-      ],
-      "Enable offline mode": [
-        "オフラインモードを有効にする"
       ],
       "Enable this alias to receive emails sent to this alias": [
         "エイリアスを有効にして、このエイリアスに送信されたメールを受信する"
@@ -508,6 +508,9 @@
       "Move all items": [
         "すべてのアイテムを移動する"
       ],
+      "Move folder": [
+        "フォルダの移動"
+      ],
       "Move to": [
         "移動先"
       ],
@@ -595,6 +598,9 @@
       "Remove all expired links (${ inactiveLinkCount })": [
         "期限切れのリンクをすべて削除 (${ inactiveLinkCount })"
       ],
+      "Remove expiration date": [
+        "有効期限を削除"
+      ],
       "Remove link": [
         "リンクを削除"
       ],
@@ -652,6 +658,9 @@
       "Saving passkey...": [
         "パスキーを保存しています..."
       ],
+      "Scan QR code from the current page": [
+        "現在のページから QR コードをスキャン"
+      ],
       "Section name": [
         "セクション名"
       ],
@@ -672,6 +681,9 @@
       ],
       "Set access level": [
         "アクセスレベルの設定"
+      ],
+      "Set expiration time": [
+        "有効期限を設定"
       ],
       "Set extra password": [
         "追加のパスワードを設定する"
@@ -705,6 +717,9 @@
       ],
       "Show more": [
         "さらに表示"
+      ],
+      "Show passwords": [
+        "パスワードを表示"
       ],
       "Sign back in": [
         "再度サインインする"
@@ -854,6 +869,11 @@
         "${ appName } デスクトップアプリ"
       ]
     },
+    "Bulk action info": {
+      "Moving an item to another vault will erase its secure links.": [
+        "アイテムを別の保管庫に移動すると、すべてのセキュアリンクが消去されます。"
+      ]
+    },
     "Button": {
       "More info": [
         "詳細はこちら"
@@ -873,6 +893,9 @@
       ]
     },
     "Description": {
+      "${ DARK_WEB_MONITORING_NAME } is available with ${ unlimited }. Upgrade for immediate access.": [
+        "${ DARK_WEB_MONITORING_NAME }は ${ unlimited } で利用できます。アップグレードしてすぐにアクセスできます。"
+      ],
       "${ DARK_WEB_MONITORING_NAME } is available with a paid plan. Upgrade for immediate access.": [
         "${ DARK_WEB_MONITORING_NAME }は有料プランで利用できます。アップグレードしてすぐにアクセスできます。"
       ],
@@ -1144,9 +1167,6 @@
       "Expiration must be between 1 hour and 1 year": [
         "有効期限は1時間から1年の間である必要があります"
       ],
-      "Failed loading group members": [
-        "グループメンバーの読み込みに失敗しました"
-      ],
       "Failed removing the invite.": [
         "招待の削除に失敗しました。"
       ],
@@ -1269,6 +1289,9 @@
       ],
       "Failed to update domain name.": [
         "ドメイン名の更新に失敗しました。"
+      ],
+      "Failed to update members' access expiration.": [
+        "メンバーのアクセス期限を更新できませんでした。"
       ],
       "Failed to update monitoring settings": [
         "モニタリング設定の更新に失敗しました"
@@ -1731,6 +1754,9 @@
       "2FA code copied to clipboard": [
         "2要素認証コードがクリップボードにコピーされました"
       ],
+      "2FA secret key added.": [
+        "2眼解認証の秘密鍵が追加されました。"
+      ],
       "7 days to try premium features for free. Only during your first week of ${ BRAND_NAME }.": [
         "プレミアム機能を 7 日間無料でお試しいただけます。 ${ BRAND_NAME } の最初の 1 週間のみ。"
       ],
@@ -1742,6 +1768,9 @@
       ],
       "A passkey for \"${ username }\" will be saved and available on devices where ${ PASS_APP_NAME } is installed.": [
         "「${ username }」のパスキーが保存され、${ PASS_APP_NAME } がインストールされているデバイスで使用できるようになります。"
+      ],
+      "Access expires in ${ remaining }": [
+        "アクセス期限は残り ${ remaining } です"
       ],
       "Access successfully confirmed": [
         "アクセスが正常に確認されました"
@@ -1772,9 +1801,6 @@
       ],
       "Access tokens, used together with ${ passCliLink }, allow you to automate CI/CD or give your AI agent scoped access to what it needs to run its job.": [
         "アクセストークンは${ passCliLink }と併用することで、CI/CDを自動化したり、AIエージェントに業務の実行に必要なスコープ付きアクセス権を付与したりできます。"
-      ],
-      "Access your ${ PASS_SHORT_APP_NAME } data if you lose internet connectivity or if ${ BRAND_NAME } servers are unreachable.": [
-        "インターネットに接続できない場合や、${ BRAND_NAME } のサーバーに接続できない場合でも、${ PASS_SHORT_APP_NAME } のデータにアクセスできます。"
       ],
       "Access your passwords on the go with our mobile apps.": [
         "モバイルアプリで外出先からパスワードにアクセス。"
@@ -2106,9 +2132,6 @@
       "Expires in": [
         "有効期限"
       ],
-      "Expires in ${ remainingTime }": [
-        "${ remainingTime } で期限が切れます"
-      ],
       "Expires on ${ formattedDate }": [
         "${ formattedDate }に有効期限切れ"
       ],
@@ -2301,6 +2324,9 @@
       "Moving items": [
         "アイテムの移動"
       ],
+      "Moving items to another vault will erase their secure links.": [
+        "アイテムを別の保管庫に移動すると、すべてのセキュアリンクが消去されます。"
+      ],
       "Moving items to trash": [
         "アイテムをごみ箱に移動中"
       ],
@@ -2360,6 +2386,9 @@
       ],
       "Online access to ${ PASS_APP_NAME } will require a PIN code. You'll be logged out after 3 failed attempts.": [
         "${ PASS_APP_NAME } へのオンラインアクセスにはPINコードが必要です。3回の試行に失敗するとログアウトされます。"
+      ],
+      "Only applies to non-admin members. Admins keep their access indefinitely.": [
+        "管理者ではないメンバーにのみ適用されます。管理者は無制限にアクセスできます。"
       ],
       "Only tokens that expired in the last 30 days are shown. Older tokens are automatically deleted.": [
         "過去30日以内に有効期限が切れたトークンのみが表示されます。それより古いトークンは自動的に削除されます。"
@@ -2937,8 +2966,14 @@
       "When enabled, you can still access your ${ PASS_SHORT_APP_NAME } data if you lose internet connectivity or if ${ BRAND_NAME } servers are unreachable.": [
         "有効にすると、インターネット接続が失われた場合や ${ BRAND_NAME } サーバーに接続できない場合でも、${ PASS_SHORT_APP_NAME } データにアクセスできます。"
       ],
+      "When moving items between vaults we will preserve up to the last 50 modifications performed to each item.": [
+        "保管庫間でアイテムを移動する場合、各アイテムの直近50回以内の変更のみ保持します。"
+      ],
       "When sending an email from this alias, the email will display ${ emailSender } as sender.": [
         "このエイリアスからメールを送ると、送信者として${ emailSender }が表示されます。"
+      ],
+      "When should members lose access?": [
+        "メンバーのアクセス期限はいつですか？"
       ],
       "You are about to create:": [
         "作成されるメールアドレス:"
@@ -2957,9 +2992,6 @@
       ],
       "You can now use your second password to access ${ PASS_SHORT_APP_NAME } offline": [
         "セカンドパスワードを使用して、${ PASS_SHORT_APP_NAME }にオフラインでアクセスできるようになりました"
-      ],
-      "You can turn on offline mode any time in ${ BRAND_NAME } Pass settings": [
-        "${ BRAND_NAME } Passの設定で、いつでもオフラインモードを有効にできます"
       ],
       "You cannot change the mailboxes for this alias.": [
         "このエイリアスのメールボックスを変更することはできません。"
@@ -3183,6 +3215,9 @@
       ],
       "A-Z": [
         "A-Z"
+      ],
+      "Access settings": [
+        "アクセス設定"
       ],
       "Access tokens": [
         "アクセストークン"
@@ -3465,6 +3500,9 @@
       ],
       "Email or username": [
         "メールアドレスまたはユーザー名"
+      ],
+      "Email suggestions": [
+        "メールの提案"
       ],
       "Empty trash": [
         "ごみ箱を空にする"
@@ -3982,6 +4020,9 @@
       "Save passkeys": [
         "パスキーを保存する"
       ],
+      "Scrollable content": [
+        "スクロール可能なコンテンツ"
+      ],
       "Second password": [
         "セカンドパスワード"
       ],
@@ -4002,6 +4043,9 @@
       ],
       "Seed Phrase": [
         "シードフレーズ"
+      ],
+      "Select a date": [
+        "日付を選択"
       ],
       "Select a domain": [
         "ドメイン選択"
@@ -4119,6 +4163,9 @@
       ],
       "Tier/Status": [
         "階級/ステータス"
+      ],
+      "Time": [
+        "時間"
       ],
       "Title": [
         "タイトル"
@@ -4325,6 +4372,21 @@
     "new_plans: feature": {
       "Advanced account protection": [
         "高度なアカウント保護"
+      ],
+      "Command line interface (CLI)": [
+        "コマンドラインインターフェース (CLI)"
+      ],
+      "Enterprise policies": [
+        "組織ポリシー"
+      ],
+      "Folders and subfolders": [
+        "フォルダーとサブフォルダー"
+      ],
+      "Group sharing": [
+        "グループ共有"
+      ],
+      "SSH agent": [
+        "SSH エージェント"
       ]
     },
     "Notification": {
@@ -4480,6 +4542,11 @@
       ],
       "You can attach files to items for a better organization": [
         "アイテムにファイルを添付して整理できます"
+      ]
+    },
+    "pass_upsell_2026: Action": {
+      "Get ${ planName }": [
+        "${ planName } を入手"
       ]
     },
     "Permission": {
@@ -4779,6 +4846,28 @@
         "ライト"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } 時間"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5 時間"
+      ],
+      "${ minutes } min": [
+        "${ minutes } 分"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } 時間"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5 時間"
+      ],
+      "${ minutes } minute": [
+        "${ minutes } 分"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "${ BRAND_NAME } アドレス"
@@ -4788,6 +4877,9 @@
       ],
       "${ PASS_SHORT_APP_NAME } Monitor": [
         "${ PASS_SHORT_APP_NAME } Monitor"
+      ],
+      "Access expiration": [
+        "アクセス期限切れ"
       ],
       "Access tokens are not included in your plan": [
         "現在のプランにはアクセストークンが含まれていません"
@@ -5212,9 +5304,6 @@
       "Select the default domain for aliases": [
         "エイリアスの既定のドメインを選択してください"
       ],
-      "Set access level": [
-        "アクセスレベルの設定"
-      ],
       "Set extra password": [
         "追加のパスワードを設定する"
       ],
@@ -5632,6 +5721,9 @@
       "This item is currently shared. Moving it to another vault will remove access for all other users.": [
         "このアイテムは現在共有されています。他の保管庫に移動すると、他のすべてのユーザーのアクセス権が削除されます。"
       ],
+      "This QR code is not a 2FA code. Open the page with your 2FA setup QR code and try again.": [
+        "この QR コードは2要素認証のコードではありません。2要素認証の QR コードをもう一度表示してお試しください。"
+      ],
       "Title is required": [
         "タイトルは必須です"
       ],
@@ -5652,6 +5744,9 @@
       ],
       "Verification code is required": [
         "確認コードが必要です"
+      ],
+      "You can't move a folder into itself or its subfolders": [
+        "フォルダーをそれ自身やそのサブフォルダー内に移動することはできません"
       ],
       "You have reached the limit of members who can access this item.": [
         "このアイテムにアクセスできるメンバーの上限に達しました。"

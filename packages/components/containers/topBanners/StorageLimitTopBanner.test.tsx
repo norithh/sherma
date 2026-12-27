@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import type { Mock } from 'vitest';
 
 import { useAllSubscriptions } from '@proton/account/allSubscriptions/hooks';
-import { useEntitlementCatalog } from '@proton/account/entitlementCatalog/hooks';
+import { useEntitlementCatalogForSubscriptions } from '@proton/account/entitlementCatalog/hooks';
 import { useUser } from '@proton/account/user/hooks';
 import { useConfig } from '@proton/app-context/useConfig';
 import { useSubscriptionForApp } from '@proton/payments-hooks/ui/hooks/useSubscriptionForApp';
@@ -46,7 +46,7 @@ vi.mock('@proton/account/allSubscriptions/hooks', () => ({
 }));
 
 vi.mock('@proton/account/entitlementCatalog/hooks', () => ({
-    useEntitlementCatalog: vi.fn(),
+    useEntitlementCatalogForSubscriptions: vi.fn(),
 }));
 
 vi.mock('@proton/app-context/useConfig');
@@ -370,10 +370,10 @@ describe('StorageLimitTopBanner', () => {
                     '@proton/payments-hooks/ui/hooks/useSubscriptionForApp'
                 );
                 mockedSub.mockImplementation(actual.useSubscriptionForApp);
-                vi.mocked(useEntitlementCatalog).mockReturnValue([
-                    buildEntitlementCatalog(prodCatalogGrantsForTesting),
-                    false,
-                ]);
+                vi.mocked(useEntitlementCatalogForSubscriptions).mockReturnValue({
+                    entitlementCatalog: buildEntitlementCatalog(prodCatalogGrantsForTesting),
+                    isLoading: false,
+                });
             });
 
             it('preselects the plan of the only subscription', () => {
@@ -384,9 +384,7 @@ describe('StorageLimitTopBanner', () => {
                     subscriptions: [buildSubscription(PLANS.BUNDLE)],
                 });
 
-                expect(href).toBe(
-                    '/mail/dashboard?target=compare&plan=bundle2022&ref=upsell_mail-modal-storage-percentage'
-                );
+                expect(href).toBe('/mail/checkout/bundle2022?target=compare&ref=upsell_mail-modal-storage-percentage');
             });
 
             it('preselects the plan of the subscription for the settings app the account app shows', () => {
@@ -397,7 +395,7 @@ describe('StorageLimitTopBanner', () => {
                     subscriptions: [buildSubscription(PLANS.LUMO), buildSubscription(PLANS.MAIL)],
                 });
 
-                expect(href).toBe('/dashboard?target=compare&plan=mail2022');
+                expect(href).toBe('/checkout/mail2022?target=compare');
             });
 
             it('preselects the plan of the subscription for the app among several subscriptions', () => {
@@ -408,9 +406,7 @@ describe('StorageLimitTopBanner', () => {
                     subscriptions: [buildSubscription(PLANS.LUMO), buildSubscription(PLANS.MAIL)],
                 });
 
-                expect(href).toBe(
-                    '/mail/dashboard?target=compare&plan=mail2022&ref=upsell_mail-modal-storage-percentage'
-                );
+                expect(href).toBe('/mail/checkout/mail2022?target=compare&ref=upsell_mail-modal-storage-percentage');
             });
 
             it('falls back to Mail Plus for a paid user who cannot read any subscription', () => {
@@ -421,9 +417,7 @@ describe('StorageLimitTopBanner', () => {
                     subscriptions: [],
                 });
 
-                expect(href).toBe(
-                    '/mail/dashboard?target=compare&plan=mail2022&ref=upsell_mail-modal-storage-percentage'
-                );
+                expect(href).toBe('/mail/checkout/mail2022?target=compare&ref=upsell_mail-modal-storage-percentage');
             });
 
             it('sends a free user to the upgrade page', () => {

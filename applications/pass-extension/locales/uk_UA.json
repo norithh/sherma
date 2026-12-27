@@ -676,6 +676,9 @@
       "Set access level": [
         "Задати рівень доступу"
       ],
+      "Set expiration time": [
+        "Вказати термін дії"
+      ],
       "Set extra password": [
         "Встановити додатковий пароль"
       ],
@@ -1144,9 +1147,6 @@
       ],
       "Expiration must be between 1 hour and 1 year": [
         "Термін дії має становити від 1 години до 1 року"
-      ],
-      "Failed loading group members": [
-        "Не вдалося завантажити учасників групи"
       ],
       "Failed removing the invite.": [
         "Помилка вилучення запрошення."
@@ -2159,9 +2159,6 @@
       ],
       "Expires in": [
         "Термін дії збігає через"
-      ],
-      "Expires in ${ remainingTime }": [
-        "Термін дії завершується ${ remainingTime }"
       ],
       "Expires on ${ formattedDate }": [
         "Термін дії закінчується ${ formattedDate }"
@@ -4204,6 +4201,9 @@
       "Tier/Status": [
         "Рівень/Статус"
       ],
+      "Time": [
+        "Час"
+      ],
       "Title": [
         "Назва"
       ],
@@ -4875,6 +4875,46 @@
         "Світла"
       ]
     },
+    "Time unit for duration; displayed in the time picker": {
+      "${ hours } h": [
+        "${ hours } год",
+        "${ hours } год",
+        "${ hours } год",
+        "${ hours } год"
+      ],
+      "${ hoursInt }.5 h": [
+        "${ hoursInt }.5 год",
+        "${ hoursInt }.5 год",
+        "${ hoursInt }.5 год",
+        "${ hoursInt }.5 год"
+      ],
+      "${ minutes } min": [
+        "${ minutes } хв",
+        "${ minutes } хв",
+        "${ minutes } хв",
+        "${ minutes } хв"
+      ]
+    },
+    "Time unit for duration; vocalized in the time picker": {
+      "${ hours } hour": [
+        "${ hours } година",
+        "${ hours } години",
+        "${ hours } годин",
+        "${ hours } години"
+      ],
+      "${ hoursInt }.5 hour": [
+        "${ hoursInt }.5 години",
+        "${ hoursInt }.5 години",
+        "${ hoursInt }.5 годин",
+        "${ hoursInt }.5 години"
+      ],
+      "${ minutes } minute": [
+        "${ minutes } хвилина",
+        "${ minutes } хвилини",
+        "${ minutes } хвилин",
+        "${ minutes } хвилин"
+      ]
+    },
     "Title": {
       "${ BRAND_NAME } addresses": [
         "${ BRAND_NAME } адрес"
@@ -4953,6 +4993,9 @@
       ],
       "Clear clipboard": [
         "Очистити буфер обміну"
+      ],
+      "Compromised passwords": [
+        "Скомпрометовані паролі"
       ],
       "Confirm extra password": [
         "Підтвердження додаткового пароля"
@@ -5188,6 +5231,9 @@
       "No access tokens yet": [
         "Ще немає токенів доступу"
       ],
+      "No compromised passwords": [
+        "Немає скомпрометованих паролів"
+      ],
       "No excluded items": [
         "Немає виключених елементів"
       ],
@@ -5307,9 +5353,6 @@
       ],
       "Select the default domain for aliases": [
         "Виберіть типовий домен для псевдонімів"
-      ],
-      "Set access level": [
-        "Задати рівень доступу"
       ],
       "Set extra password": [
         "Встановлення додаткового пароля"

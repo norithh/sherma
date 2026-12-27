@@ -5,14 +5,15 @@ import { useEntitlementCatalog } from '@proton/account/entitlementCatalog/hooks'
 import { useOrganization } from '@proton/account/organization/hooks';
 import { usePaymentMethods } from '@proton/account/paymentMethods/hooks';
 import { useUser } from '@proton/account/user/hooks';
+import { Badge } from '@proton/atoms/Badge/Badge';
 import { Button } from '@proton/atoms/Button/Button';
 import { Loader } from '@proton/atoms/Loader/Loader';
+import { Time } from '@proton/atoms/Time/Time';
 import { Tooltip } from '@proton/atoms/Tooltip/Tooltip';
 import { IcExclamationCircleFilled } from '@proton/icons/icons/IcExclamationCircleFilled';
 import { PLAN_TYPES } from '@proton/payments/core/constants';
 import { getSimplePriceString } from '@proton/payments/core/price-format';
 
-import { Badge } from '../../components/badge/Badge';
 import DropdownActions from '../../components/dropdown/DropdownActions';
 import useModalState from '../../components/modalTwo/useModalState';
 import Table from '../../components/table/Table';
@@ -20,7 +21,6 @@ import TableBody from '../../components/table/TableBody';
 import TableCell from '../../components/table/TableCell';
 import TableHeader from '../../components/table/TableHeader';
 import TableRow from '../../components/table/TableRow';
-import Time from '../../components/time/Time';
 import SubscriptionBreakdownModal from './subscription/SubscriptionBreakdownModal';
 import type { SubscriptionRow as SubscriptionRowType } from './subscription/helpers/getSubscriptionRows';
 import { getSubscriptionRows } from './subscription/helpers/getSubscriptionRows';

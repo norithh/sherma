@@ -44,18 +44,50 @@ import AppLink from '../../link/AppLink';
 import SettingsLink from '../../link/SettingsLink';
 import type { B2BFeaturesID, B2BFeaturesSection, B2BOnboardingFeature } from './interface';
 
+export const getEasySwitchFeatureContent = (): Pick<
+    B2BOnboardingFeature,
+    'id' | 'title' | 'description' | 'illustration'
+> & { kbTitle: string; ctaAlt: string } => ({
+    id: 'easy-switch',
+    title: c('Title').t`Migrate your organization to ${BRAND_NAME}`,
+    description: c('Description')
+        .t`For a seamless onboarding of your team to ${BRAND_NAME}, import your data from Google, Outlook, and others.`,
+    kbTitle: c('Link').t`How to migrate to ${BRAND_NAME}`,
+    ctaAlt: c('Action').t`Import emails, calendars, contacts`,
+    illustration: easySwitchImg,
+});
+
 export const getFeatures = (
     entitlements: EntitlementChecksForOrgAndUser,
-    onClickCTA?: (item: B2BFeaturesID) => Promise<void>
+    onClickCTA?: (item: B2BFeaturesID) => Promise<void>,
+    /**
+     * The organization is offered Proton subdomains, so setting up a domain is not its only option. Driven by
+     * whether the feature exists for this organization rather than by whether it can still claim one: an
+     * organization that has just claimed its subdomain must not be told to configure a domain first.
+     */
+    hasProtonSubdomainOption = false
 ): B2BOnboardingFeature[] => {
     const canSeeGroupsSection = entitlements.hasGroups;
+    const {
+        kbTitle: easySwitchKbTitle,
+        ctaAlt: easySwitchCtaAlt,
+        ...easySwitchContent
+    } = getEasySwitchFeatureContent();
+
+    const customDomainTitle = hasProtonSubdomainOption
+        ? c('Title').t`Set up your email domain`
+        : c('Title').t`Connect your custom domain`;
+
+    const customDomainDescription = hasProtonSubdomainOption
+        ? c('Description')
+              .t`Connect a domain you own, or claim a ${BRAND_NAME} subdomain to activate your organization right away.`
+        : c('Description').t`Configure this first to activate your organization and customize your email address.`;
 
     return [
         {
             id: 'custom-domain',
-            title: c('Title').t`Connect your custom domain`,
-            description: c('Description')
-                .t`Configure this first to activate your organization and customize your email address.`,
+            title: customDomainTitle,
+            description: customDomainDescription,
             kb: {
                 title: c('Link').t`How to set up a custom domain`,
                 link: getKnowledgeBaseUrl('/custom-domain'),
@@ -103,12 +135,9 @@ export const getFeatures = (
             canShowFeature: true,
         },
         {
-            id: 'easy-switch',
-            title: c('Title').t`Migrate your organization to ${BRAND_NAME}`,
-            description: c('Description')
-                .t`For a seamless onboarding of your team to ${BRAND_NAME}, import your data from Google, Outlook, and others.`,
+            ...easySwitchContent,
             kb: {
-                title: c('Link').t`How to migrate to ${BRAND_NAME}`,
+                title: easySwitchKbTitle,
                 link: getKnowledgeBaseUrl('/easy-switch-for-business'),
             },
             cta: (
@@ -119,13 +148,12 @@ export const getFeatures = (
                     as={SettingsLink}
                     path="/easy-switch"
                     app={APPS.PROTONMAIL}
-                    onClick={() => onClickCTA?.('easy-switch')}
+                    onClick={() => onClickCTA?.(easySwitchContent.id)}
                     target="_self"
                 >
-                    <IcChevronRight alt={c('Action').t`Import emails, calendars, contacts`} />
+                    <IcChevronRight alt={easySwitchCtaAlt} />
                 </ButtonLike>
             ),
-            illustration: easySwitchImg,
             canShowFeature: true,
             highlighted: true,
         },
@@ -221,7 +249,7 @@ export const getFeatures = (
                     shape="ghost"
                     icon
                     as={SettingsLink}
-                    path="/security"
+                    path="/security/sentinel"
                     app={APPS.PROTONMAIL}
                     onClick={() => onClickCTA?.('security')}
                     target="_self"
@@ -247,7 +275,7 @@ export const getFeatures = (
                     shape="ghost"
                     icon
                     as={SettingsLink}
-                    path="/security#breaches"
+                    path="/security/breaches"
                     app={APPS.PROTONMAIL}
                     onClick={() => onClickCTA?.('security-breaches')}
                     target="_self"

@@ -1,8 +1,10 @@
-import Toggle from '../../components/toggle/Toggle';
+import type { ReactNode } from 'react';
+
+import { Toggle } from '@proton/atoms/Toggle/Toggle';
+
 import useSearchParamsEffect from '../../hooks/useSearchParamsEffect';
-import SettingsLayout from '../account/SettingsLayout';
-import SettingsLayoutLeft from '../account/SettingsLayoutLeft';
-import SettingsLayoutRight from '../account/SettingsLayoutRight';
+import { SettingsIconRow } from '../account/SettingsIconRow';
+import { SettingsToggleRow } from '../account/SettingsToggleRow';
 
 interface Props {
     enabled: boolean;
@@ -13,6 +15,7 @@ interface Props {
     toggleCondition: boolean;
     nextToggleState: boolean;
     title: string;
+    icon: ReactNode;
 }
 
 const CredentialLeakToggle = ({
@@ -24,6 +27,7 @@ const CredentialLeakToggle = ({
     nextToggleState,
     title,
     toggleCondition,
+    icon,
 }: Props) => {
     useSearchParamsEffect(
         (params) => {
@@ -44,25 +48,26 @@ const CredentialLeakToggle = ({
         [toggleCondition, searchParam, toggleCondition, nextToggleState]
     );
 
+    const toggle = (
+        <Toggle
+            id={id}
+            disabled={false}
+            checked={enabled}
+            loading={loading}
+            onChange={({ target }) => {
+                void onToggle(target.checked);
+            }}
+        />
+    );
+
     return (
-        <SettingsLayout>
-            <SettingsLayoutLeft>
-                <label className="text-semibold" htmlFor={id}>
-                    <span className="mr-2">{title}</span>
-                </label>
-            </SettingsLayoutLeft>
-            <SettingsLayoutRight isToggleContainer>
-                <Toggle
-                    id={id}
-                    disabled={false}
-                    checked={enabled}
-                    loading={loading}
-                    onChange={({ target }) => {
-                        void onToggle(target.checked);
-                    }}
-                />
-            </SettingsLayoutRight>
-        </SettingsLayout>
+        <SettingsIconRow icon={icon}>
+            <SettingsToggleRow
+                id={id}
+                label={<SettingsToggleRow.Label>{title}</SettingsToggleRow.Label>}
+                toggle={toggle}
+            />
+        </SettingsIconRow>
     );
 };
 

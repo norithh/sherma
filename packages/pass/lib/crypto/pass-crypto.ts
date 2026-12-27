@@ -31,8 +31,8 @@ import { logId, logger } from '../../utils/logger';
 import { entriesMap } from '../../utils/object/map';
 import { getPublicKeysForEmail } from '../auth/address';
 import { authStore } from '../auth/store';
-import type { PassCoreProxy } from '../core/core.types';
 import type { Group } from '../groups/groups.types';
+import type { RustWorkerProxy } from '../rust/worker/types';
 import * as processes from './processes';
 import { createShareManager } from './share-manager';
 import { getSupportedAddresses } from './utils/addresses';
@@ -70,7 +70,7 @@ const intoFileUniqueID = (fileIdentifier: FileIdentifier) => {
     return `${shareId}::${fileIdentifier.fileID}` + (fileIdentifier.pending ? '::pending' : '');
 };
 
-export const createPassCrypto = (core?: PassCoreProxy, store?: Store<State>): PassCryptoWorker => {
+export const createPassCrypto = (core?: RustWorkerProxy, store?: Store<State>): PassCryptoWorker => {
     const context: PassCryptoManagerContext = {
         user: undefined,
         userKeys: [],
@@ -539,7 +539,16 @@ export const createPassCrypto = (core?: PassCoreProxy, store?: Store<State>): Pa
             return processes.moveItem({ itemId, itemKeys, targetKey, targetFolderId });
         },
 
-        async createInvite({ shareId, itemId, invitedPublicKey, email, role, targetKeys, hideSensitiveContent }) {
+        async createInvite({
+            shareId,
+            itemId,
+            invitedPublicKey,
+            email,
+            role,
+            targetKeys,
+            hideSensitiveContent,
+            expirationTime,
+        }) {
             assertHydrated(context);
 
             const manager = getShareManager(shareId);
@@ -557,15 +566,16 @@ export const createPassCrypto = (core?: PassCoreProxy, store?: Store<State>): Pa
                 TargetType: !itemId ? ShareType.Vault : ShareType.Item,
                 ItemID: itemId,
                 HideSensitiveContent: hideSensitiveContent ?? null,
+                ExpirationTime: expirationTime ?? null,
             };
         },
 
         /** New user invites does not support item sharing.
          * Passing an item share shareId will throw. */
-        async createNewUserInvite({ shareId, email, role, itemId, hideSensitiveContent }) {
+        async createNewUserInvite({ shareId, email, role, itemId, hideSensitiveContent, expirationTime }) {
             assertHydrated(context);
 
-            if (!core) throw new PassCryptoError('`PassCoreProxy` not initialized');
+            if (!core) throw new PassCryptoError('`RustWorkerProxy` not initialized');
 
             const manager = getShareManager(shareId);
             const share = manager.getShare();
@@ -587,6 +597,7 @@ export const createPassCrypto = (core?: PassCoreProxy, store?: Store<State>): Pa
                 TargetType: !itemId ? ShareType.Vault : ShareType.Item,
                 ItemID: itemId,
                 HideSensitiveContent: hideSensitiveContent ?? null,
+                ExpirationTime: expirationTime ?? null,
             };
         },
 
