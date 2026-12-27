@@ -1,7 +1,7 @@
 {
     "name": "Sherma",
     "description": "Your passwords, guarded by a blob in a top hat.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "manifest_version": 3,
     "minimum_chrome_version": "102",
     "background": {
